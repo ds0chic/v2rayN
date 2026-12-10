@@ -310,6 +310,10 @@
     <Style Selector="DataGridCell /template/ Rectangle#CurrencyVisual">
         <Setter Property="Opacity" Value="0" />
     </Style>
+    <!-- ProDataGrid 12.2 gives the clicked cell focus, which shows Semi's grey cell focus frame inside the selected row. -->
+    <Style Selector="DataGridCell /template/ Panel#FocusVisual">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
     <Style Selector="DataGridRow /template/ Border#BackgroundBorder">
         <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusMd}" />
         <Setter Property="Margin" Value="0,1" />
