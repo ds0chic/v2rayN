@@ -25,8 +25,6 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
         cmbCurrentTheme.SelectedValueBinding = new Binding(nameof(ThemeOption.Value));
         cmbCurrentFontSize.ItemsSource = new List<int> { 11, 12, 13 };
         cmbCurrentLanguage.ItemsSource = Global.LanguageOptions;
-        cmbCurrentLanguage.DisplayMemberBinding = new Binding(nameof(LanguageOption.Display));
-        cmbCurrentLanguage.SelectedValueBinding = new Binding(nameof(LanguageOption.Value));
 
         this.WhenActivated(disposables =>
         {

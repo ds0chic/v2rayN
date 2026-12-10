@@ -407,6 +407,11 @@ public static class ForkText
         "僅 sing-box TUN 生效：ICMP（ping）的處理方式。direct 直連，rule 依路由規則處理，其他值拒絕。",
         "sing-box TUN only: how ICMP (ping) is handled. direct sends it direct, rule follows the routing rules, other values reject it.");
 
+    public static string TipTunDnsMode => Pick(
+        "仅 sing-box 生效：设置 TUN 入站的 dns_mode；选 disabled 时同时跳过端口 53 与 dns 协议的劫持规则。",
+        "僅 sing-box 生效：設定 TUN 入站的 dns_mode；選 disabled 時同時跳過連接埠 53 與 dns 協定的劫持規則。",
+        "sing-box only: sets dns_mode on the TUN inbound; disabled also skips the port-53 and dns hijack rules.");
+
     public static string TipTunEnableIpv6 => Pick(
         "为 TUN 接口增加 IPv6 地址。它只影响接口地址，路由是否包含 IPv6 默认路由取决于本机是否有全局 IPv6。",
         "為 TUN 介面增加 IPv6 位址。它只影響介面位址，路由是否包含 IPv6 預設路由取決於本機是否有全域 IPv6。",
@@ -508,6 +513,11 @@ public static class ForkText
     public static string EmptyRulesTitle => Pick("这里还没有规则", "這裡還沒有規則", "No rules yet");
     public static string EmptyRulesHint => Pick("添加一条规则，或从文件、剪贴板、URL 导入。", "新增一條規則，或從檔案、剪貼簿、URL 匯入。", "Add a rule, or import rules from a file, the clipboard or a URL.");
     public static string EmptySelectServersHint => Pick("当前分组没有可选的节点，请切换分组或先在主界面添加节点。", "目前分組沒有可選的節點，請切換分組或先在主介面新增節點。", "This group has no servers to pick. Switch groups, or add servers in the main window first.");
+
+    public static string TbSettingsTrayMenuServersLimit => Pick(
+        "托盘右键菜单配置展示数量限制",
+        "工具列右鍵選單設定展示數量限制",
+        "Tray right-click menu display limit");
 
     private static string Resolve(CultureInfo culture)
     {

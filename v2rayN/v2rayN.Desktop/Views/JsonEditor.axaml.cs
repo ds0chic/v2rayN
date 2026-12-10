@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Xml;
 using AvaloniaEdit.Highlighting;
 using AvaloniaEdit.Highlighting.Xshd;
@@ -8,8 +7,6 @@ namespace v2rayN.Desktop.Views;
 
 public partial class JsonEditor : UserControl
 {
-    private static readonly JsonSerializerOptions SIndentedOptions = new() { WriteIndented = true };
-
     private static readonly Lazy<IHighlightingDefinition> SHighlightingDark =
         new(() => BuildHighlighting(dark: true), isThreadSafe: true);
 
@@ -97,7 +94,7 @@ public partial class JsonEditor : UserControl
         try
         {
             var obj = JsonUtils.ParseJson(text);
-            var formatted = obj is null ? string.Empty : JsonUtils.Serialize(obj, SIndentedOptions);
+            var formatted = obj is null ? string.Empty : JsonUtils.Serialize(obj, indented: true, nullValue: true);
             if (formatted.IsNullOrEmpty())
             {
                 NoticeManager.Instance.Enqueue(ForkText.JsonFormatFailed);

@@ -44,7 +44,7 @@ The full patch registry, with the reason for each patch and the condition for dr
 
 Requirements:
 
-- .NET 10 SDK (CI uses `10.0.1xx`; `Directory.Build.props` targets `net10.0`).
+- .NET 10 SDK (CI uses `10.0.x`; `Directory.Build.props` targets `net10.0`).
 - The `GlobalHotKeys` submodule (`v2rayN/GlobalHotKeys`, from `.gitmodules`). `v2rayN.Desktop` references it.
 
 Clone and initialise the submodule:
@@ -80,17 +80,19 @@ Tests (same form as `test.yml`):
 dotnet test --project ServiceLib.Tests -c Release
 ```
 
-Release packages are built by the workflows in `.github/workflows` (`build-windows-desktop.yml`, `build-windows-x86.yml`, `build-linux.yml`, `build-osx.yml`). Bundled cores are downloaded from upstream's [v2rayN-core-bin](https://github.com/2dust/v2rayN-core-bin) repository.
+Release packages are built by the workflows in `.github/workflows` (`build-windows-desktop.yml`, `build-windows-x86.yml`, `build-windows-package.yml`, `build-linux.yml`, `build-osx.yml`). Bundled cores are downloaded from upstream's [v2rayN-core-bin](https://github.com/2dust/v2rayN-core-bin) repository.
 
 ---
 
 ## Supported platforms
 
-| Platform | x64 | x86 | arm64 | riscv64 | loong64 |
-| --- | --- | --- | --- | --- | --- |
-| Windows | ✅ | ✅ | ✅ | - | - |
-| Linux | ✅ | - | ✅ | ✅ | ✅ |
-| macOS | ✅ | - | ✅ | - | - |
+| Platform | x64 | x86 | arm64 | riscv64 | loong64 | ppc64le |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows | ✅ | ✅ | ✅ | - | - | - |
+| Linux | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| macOS | ✅ | - | ✅ | - | - | - |
+
+Linux x64, ARM64, and PPC64LE builds require **glibc 2.39 or later** for the bundled SQLite library.
 
 Platform matrix is taken from the build workflows in this repository.
 

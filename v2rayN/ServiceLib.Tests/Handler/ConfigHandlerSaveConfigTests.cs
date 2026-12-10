@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ServiceLib.Handler;
+using ServiceLib.Handler.Data;
 
 namespace ServiceLib.Tests.Handler;
 
@@ -13,8 +13,9 @@ public class ConfigHandlerSaveConfigTests
         var resPath = Path.Combine(dir, "guiNConfig.json");
         try
         {
+            var payload = new string('x', 2000);
             var writes = Enumerable.Range(0, 50)
-                .Select(i => ConfigHandler.WriteConfigFileAsync(resPath, JsonSerializer.Serialize(new { index = i, payload = new string('x', 2000) })))
+                .Select(i => ConfigTextHandler.WriteConfigFileAsync(resPath, $$"""{"index":{{i}},"payload":"{{payload}}"}"""))
                 .ToArray();
 
             await Task.WhenAll(writes);

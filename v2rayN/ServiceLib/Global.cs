@@ -40,11 +40,13 @@ public class Global
     public const string SingboxFakeIPFilterFileName = NamespaceSample + "singbox_fakeip_filter";
     public const string ChromeRootCertFileName = NamespaceSample + "chrome_roots_pem";
     public const string MozillaRootCertFileName = NamespaceSample + "mozilla_roots_pem";
+    public const string TaskXmlTemplateFileName = NamespaceSample + "TaskXmlTemplate";
 
     public const string ChromeRootProvider = "chrome";
     public const string MozillaRootProvider = "mozilla";
 
     public const string DefaultSecurity = "auto";
+    public const string BindInterfaceAuto = "AUTO";
     public const string DefaultNetwork = "raw";
     public const string RawHeaderHttp = "http";
     public const string None = "none";
@@ -182,7 +184,7 @@ public class Global
     [
         "",
         @"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/{0}.dat",
-        @"https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/{0}.dat"
+        @"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat"
     ];
 
     public static readonly List<string> SingboxRulesetSources =
@@ -196,14 +198,14 @@ public class Global
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/template.json",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/template.json"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json"
     ];
 
     public static readonly List<string> DNSTemplateSources =
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/"
     ];
 
     public static readonly Dictionary<string, string> RawHttpUserAgentTexts = new()
@@ -331,7 +333,8 @@ public class Global
         "kcp",
         "grpc",
         "ws",
-        "httpupgrade"
+        "httpupgrade",
+        "xdrive"
     ];
 
     public static readonly List<string> KcpHeaderTypes =
@@ -388,6 +391,8 @@ public class Global
         EConfigType.SOCKS,
         EConfigType.HTTP,
     ];
+
+    public static readonly HashSet<EConfigType> SingboxOnlyConfigType = SingboxSupportConfigType.Except(XraySupportConfigType).ToHashSet();
 
     public static readonly List<string> DomainStrategies =
     [
@@ -447,6 +452,18 @@ public class Global
         "stream-one"
     ];
 
+    public static readonly List<string> XdriveServices = ["google-drive", "s3", "local"];
+
+    public static readonly List<string> XdriveProviders =
+    [
+        "Cloudflare R2",
+        "Google Drive",
+        "AWS S3 (Global)",
+        "Yandex Cloud S3",
+        "ArvanCloud S3",
+        "Custom S3"
+    ];
+
     public static readonly List<string> DomainStrategy =
     [
         "AsIs",
@@ -478,6 +495,9 @@ public class Global
         "https://doh.dns.sb/dns-query",
         "https://doh.opendns.com/dns-query",
         "https://common.dot.dns.yandex.net/dns-query",
+        "https://1.1.1.1/dns-query",
+        "https://8.8.8.8/dns-query",
+        "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query",
         "8.8.8.8",
         "1.1.1.1",
         "185.222.222.222",
@@ -492,6 +512,20 @@ public class Global
         "localhost"
     ];
 
+    public static readonly List<string> DomainDNS4PreResolveAddress =
+    [
+        "",
+        "https://doh.pub/dns-query",
+        "https://dns.alidns.com/dns-query",
+        "119.29.29.29",
+        "223.5.5.5",
+        "localhost",
+        "https://cloudflare-dns.com/dns-query",
+        "https://dns.google/dns-query",
+        "8.8.8.8",
+        "1.1.1.1",
+    ];
+
     public static readonly List<LanguageOption> LanguageOptions =
     [
         new("zh-Hans", "简体中文"),
@@ -502,7 +536,8 @@ public class Global
         new("ru", "Русский"),
         new("hu", "Magyar"),
         new("id", "Bahasa Indonesia"),
-        new("az", "Azərbaycan dili")
+        new("az", "Azərbaycan dili"),
+        new("ar", "العربية")
     ];
 
     public static readonly List<string> Languages =
@@ -543,7 +578,8 @@ public class Global
         "tun",
         "socks",
         "socks2",
-        "socks3"
+        "socks3",
+        "dns-module"
     ];
 
     public static readonly List<string> RuleProtocols =
@@ -584,6 +620,16 @@ public class Global
         "gvisor",
         "system",
         "mixed"
+    ];
+
+    public const string TunDnsModeDefault = "Default";
+
+    public static readonly List<string> TunDnsModes =
+    [
+        TunDnsModeDefault,
+        "disabled",
+        "native",
+        "hijack"
     ];
 
     public static readonly List<string> PresetMsgFilters =
@@ -657,6 +703,8 @@ public class Global
         @"https://api-ipv4.ip.sb/geoip",
         @"https://api-ipv6.ip.sb/geoip",
         @"https://api.ipapi.is",
+        @"https://api.internetdata.io/myip",
+        @"https://api.ip2location.io/",
         @""
     ];
 
@@ -732,6 +780,12 @@ public class Global
     [
         "198.18.0.0/15",
         "11.0.0.0/8",
+    ];
+
+    public static readonly List<string> FakeIPv6Ranges =
+    [
+        "fc00::/18",
+        "2001:2::/48",
     ];
 
     public static readonly List<string> RootCertProviders =

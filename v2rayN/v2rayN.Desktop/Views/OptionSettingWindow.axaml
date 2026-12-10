@@ -301,10 +301,11 @@
                                             <TextBlock Text="i" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBox
-                                        x:Name="txtbindInterface"
+                                    <ComboBox
+                                        x:Name="cmbbindInterface"
                                         Grid.Column="1"
-                                        Width="200" />
+                                        Width="200"
+                                        IsEditable="True" />
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -804,7 +805,7 @@
                                 </Grid>
                                 <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
                                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsTrayMenuServersLimit}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Static common:ForkText.TbSettingsTrayMenuServersLimit}" />
                                         <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipTrayLimit}">
                                             <TextBlock Text="i" />
                                         </Border>
@@ -1262,6 +1263,25 @@
                                     </StackPanel>
                                     <ComboBox
                                         x:Name="cmbIcmpRoutingPolicy"
+                                        Grid.Column="1"
+                                        Width="200"
+                                        ToolTip.Tip="{x:Static resx:ResUI.TipXrayTunIneffective}"
+                                        HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
+                                    <StackPanel Orientation="Horizontal">
+                                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                                            <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsTunDnsMode}" />
+                                            <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipTunDnsMode}">
+                                                <TextBlock Text="i" />
+                                            </Border>
+                                        </StackPanel>
+                                        <Border Classes="coreBadge">
+                                            <TextBlock Text="sing-box" />
+                                        </Border>
+                                    </StackPanel>
+                                    <ComboBox
+                                        x:Name="cmbDnsMode"
                                         Grid.Column="1"
                                         Width="200"
                                         ToolTip.Tip="{x:Static resx:ResUI.TipXrayTunIneffective}"

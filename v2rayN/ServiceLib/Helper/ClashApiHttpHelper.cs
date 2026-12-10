@@ -57,10 +57,30 @@ public sealed class ClashApiHttpHelper
         using var response = await _httpClient.SendAsync(request);
     }
 
+    public async Task PutAsync(string url, JsonObject jsonObject)
+    {
+        var jsonContent = JsonUtils.Serialize(jsonObject);
+        var content = new StringContent(jsonContent, Encoding.UTF8, MediaTypeNames.Application.Json);
+
+        using var request = BuildRequest(HttpMethod.Put, url, ClashApiSecret.Active, content);
+        using var response = await _httpClient.SendAsync(request);
+    }
+
     public async Task PatchAsync(string url, Dictionary<string, string> headers)
     {
         var myContent = JsonUtils.Serialize(headers);
         var buffer = Encoding.UTF8.GetBytes(myContent);
+        var byteContent = new ByteArrayContent(buffer);
+        byteContent.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+        using var request = BuildRequest(HttpMethod.Patch, url, ClashApiSecret.Active, byteContent);
+        using var response = await _httpClient.SendAsync(request);
+    }
+
+    public async Task PatchAsync(string url, JsonObject jsonObject)
+    {
+        var jsonString = JsonUtils.Serialize(jsonObject);
+        var buffer = Encoding.UTF8.GetBytes(jsonString);
         var byteContent = new ByteArrayContent(buffer);
         byteContent.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 

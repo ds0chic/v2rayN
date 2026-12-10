@@ -98,8 +98,12 @@ public class CoreManager
         // Set before starting so that CoreStop cleans up even if a start fails halfway
         _tunStarted = tunRequested;
 
-        await CoreStart(mainContext);
+        if (!await CoreStart(mainContext))
+        {
+            return;
+        }
         Logging.SaveLog($"[diag] LoadCore: core started, pid={_processService?.Id}");
+
         if (!await WaitForProxyPort(preContext))
         {
             Logging.SaveLog("[diag] LoadCore: proxy port not ready");
@@ -108,7 +112,15 @@ public class CoreManager
             await UpdateFunc(true, ResUI.MsgTunProxyPortNotReady);
             return;
         }
-        await CoreStartPreService(preContext);
+
+        if (!await CoreStartPreService(preContext))
+        {
+            // Keep the ordinary proxy core available when only the optional TUN
+            // protection core failed. The error is reported above and the caller
+            // must not treat this as a successful TUN startup.
+            AppManager.Instance.RunningCoreType = mainContext.RunCoreType;
+            return;
+        }
 
         AppManager.Instance.RunningCoreType = preContext?.RunCoreType ?? mainContext.RunCoreType;
         Logging.SaveLog($"[diag] LoadCore: done, pre pid={_processPreService?.Id}");
@@ -140,7 +152,7 @@ public class CoreManager
 
     public async Task<ProcessService?> LoadCoreConfigSpeedtest(ServerTestItem testItem)
     {
-        var node = await AppManager.Instance.GetProfileItem(testItem.IndexId);
+        var node = await ConfigDbQuery.GetProfileItem(testItem.IndexId);
         if (node is null)
         {
             return null;
@@ -201,7 +213,7 @@ public class CoreManager
 
     #region Private
 
-    private async Task CoreStart(CoreConfigContext context)
+    private async Task<bool> CoreStart(CoreConfigContext context)
     {
         var node = context.Node;
         var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
@@ -211,29 +223,45 @@ public class CoreManager
         var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
         if (proc is null)
         {
-            return;
+            return false;
         }
         _processService = proc;
+        return true;
     }
 
-    private async Task CoreStartPreService(CoreConfigContext? preContext)
+    private async Task<bool> CoreStartPreService(CoreConfigContext? preContext)
     {
-        if (_processService is { HasExited: false } && preContext != null)
+        if (preContext is null)
         {
-            var preCoreType = preContext?.Node?.CoreType ?? ECoreType.sing_box;
-            var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
-            var result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
-            if (result.Success)
-            {
-                var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);
-                var proc = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled);
-                if (proc is null)
-                {
-                    return;
-                }
-                _processPreService = proc;
-            }
+            return true;
         }
+
+        if (_processService is not { HasExited: false })
+        {
+            await UpdateFunc(true, ResUI.FailedToRunCore);
+            return false;
+        }
+
+        var preCoreType = preContext.Node?.CoreType ?? ECoreType.sing_box;
+        var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
+        var result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
+        if (!result.Success)
+        {
+            // Previously this result was ignored, so a missing/invalid
+            // configPre.json made Linux TUN fail without any actionable error.
+            await UpdateFunc(true, result.Msg ?? ResUI.FailedGenDefaultConfiguration);
+            return false;
+        }
+
+        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);
+        var proc = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled);
+        if (proc is null)
+        {
+            return false;
+        }
+
+        _processPreService = proc;
+        return true;
     }
 
     private async Task UpdateFunc(bool notify, string msg)
@@ -347,7 +375,7 @@ public class CoreManager
         var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg);
         if (fileName.IsNullOrEmpty())
         {
-            await UpdateFunc(false, msg);
+            await UpdateFunc(mayNeedSudo, msg);
             return null;
         }
 

@@ -310,10 +310,9 @@ public class Utils
             .ToList());
     }
 
-    public static List<string> GetEnumNames<TEnum>() where TEnum : Enum
+    public static List<string> GetEnumNames<TEnum>() where TEnum : struct, Enum
     {
-        return Enum.GetValues(typeof(TEnum))
-            .Cast<TEnum>()
+        return Enum.GetValues<TEnum>()
             .Select(e => e.ToString())
             .ToList();
     }
@@ -329,8 +328,7 @@ public class Utils
             .Select(line => line.Trim())
             // skip full-line comments
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
-            // ensure line still contains valid parts
-            .Where(line => !string.IsNullOrWhiteSpace(line) && line.Contains(' '))
+            // split on spaces and tabs; lines that are tab-separated only must be kept as well
             .Select(line => line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
             .Where(parts => parts.Length >= 2)
             .GroupBy(parts => parts[0])
@@ -348,7 +346,7 @@ public class Utils
     /// </summary>
     /// <param name="url">Input URL or string</param>
     /// <returns>(domain, scheme, port, path)</returns>
-    public static (string domain, string scheme, int port, string path) ParseUrl(string url)
+    public static (string domain, string scheme, int port, string path) ParseUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -431,8 +429,11 @@ public class Utils
         else // Handle IPv4 or domain names
         {
             var lastColonIndex = authority.LastIndexOf(':');
-            // Ensure there are digits after the colon and that this colon is not part of an IPv6 address.
-            if (lastColonIndex > 0 && lastColonIndex < authority.Length - 1 && authority.Substring(lastColonIndex + 1).All(char.IsDigit))
+            // Ensure there are digits after the colon and that this colon is not part of an IPv6 address:
+            // an IPv6 address without brackets has more than one colon and cannot carry a port.
+            if (lastColonIndex > 0 && lastColonIndex < authority.Length - 1
+                && authority.IndexOf(':') == lastColonIndex
+                && authority.Substring(lastColonIndex + 1).All(char.IsDigit))
             {
                 var portStr = authority.Substring(lastColonIndex + 1);
                 if (int.TryParse(portStr, out var portNum))
@@ -1076,7 +1077,7 @@ public class Utils
             }
 
             //Check if it is installed by Windows WinGet
-            if (IsWindows() && basePath.Contains("Users") && basePath.Contains("WinGet"))
+            if (IsWindows() && basePath.Contains("WinGet"))
             {
                 return false;
             }

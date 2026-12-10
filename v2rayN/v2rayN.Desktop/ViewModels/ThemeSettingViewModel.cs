@@ -1,7 +1,3 @@
-using Avalonia.Controls.Notifications;
-using Avalonia.Controls.Primitives;
-using AvaloniaEdit;
-
 namespace v2rayN.Desktop.ViewModels;
 
 public partial class ThemeSettingViewModel : MyReactiveObject
@@ -14,7 +10,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
     public ThemeSettingViewModel()
     {
-        _config = AppManager.Instance.Config;
+        _config = ConfigTextHandler.Config;
 
         BindingUI();
         RestoreUI();
@@ -41,7 +37,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 {
                     _config.UiItem.CurrentTheme = CurrentTheme;
                     ModifyTheme();
-                    await ConfigHandler.SaveConfig(_config);
+                    await ConfigTextHandler.SaveConfig();
                 }
             });
 
@@ -53,7 +49,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 {
                     _config.UiItem.CurrentFontSize = CurrentFontSize;
                     ModifyFontSize();
-                    await ConfigHandler.SaveConfig(_config);
+                    await ConfigTextHandler.SaveConfig();
                 }
             });
 
@@ -65,7 +61,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
                 {
                     _config.UiItem.CurrentLanguage = CurrentLanguage;
                     Thread.CurrentThread.CurrentUICulture = new(CurrentLanguage);
-                    await ConfigHandler.SaveConfig(_config);
+                    await ConfigTextHandler.SaveConfig();
                     NoticeManager.Instance.Enqueue(ResUI.NeedRebootTips);
                 }
             });
@@ -85,15 +81,16 @@ public partial class ThemeSettingViewModel : MyReactiveObject
     private void ModifyTheme()
     {
         var app = Application.Current;
-        if (app is not null)
+        if (app is null)
         {
-            app.RequestedThemeVariant = CurrentTheme switch
-            {
-                nameof(ETheme.Dark) => ThemeVariant.Dark,
-                nameof(ETheme.Light) => ThemeVariant.Light,
-                _ => ThemeVariant.Default,
-            };
+            return;
         }
+        app.RequestedThemeVariant = CurrentTheme switch
+        {
+            nameof(ETheme.Dark) => ThemeVariant.Dark,
+            nameof(ETheme.Light) => ThemeVariant.Light,
+            _ => ThemeVariant.Default,
+        };
     }
 
     private void ModifyFontSize()
@@ -151,25 +148,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
         try
         {
-            Style style = new(x => Selectors.Or(
-                x.OfType<Button>(),
-                x.OfType<TextBox>(),
-                x.OfType<TextBlock>(),
-                x.OfType<SelectableTextBlock>(),
-                x.OfType<Menu>(),
-                x.OfType<ContextMenu>(),
-                x.OfType<DataGridRow>(),
-                x.OfType<ListBoxItem>(),
-                x.OfType<HeaderedContentControl>(),
-                x.OfType<WindowNotificationManager>(),
-                x.OfType<TextEditor>()
-            ));
-            style.Add(new Setter()
-            {
-                Property = TemplatedControl.FontFamilyProperty,
-                Value = new FontFamily(currentFontFamily),
-            });
-            Application.Current?.Styles.Add(style);
+            Application.Current!.Resources["DefaultFontFamily"] = new FontFamily(currentFontFamily);
         }
         catch (Exception ex)
         {

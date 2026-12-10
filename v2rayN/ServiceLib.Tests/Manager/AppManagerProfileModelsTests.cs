@@ -1,5 +1,5 @@
+using ServiceLib.Handler.Data;
 using ServiceLib.Helper;
-using ServiceLib.Manager;
 using ServiceLib.Models.Entities;
 
 namespace ServiceLib.Tests.Manager;
@@ -29,19 +29,19 @@ public class AppManagerProfileModelsTests
         await Save(quoteHit, subId, $"{token}its");
         await Save(otherSubHit, otherSub, $"{token}_a");
 
-        var underscore = (await AppManager.Instance.ProfileModels("", $"{token}_")).Select(t => t.IndexId).ToList();
+        var underscore = (await ConfigDbQuery.ProfileModels("", $"{token}_")).Select(t => t.IndexId).ToList();
         await underscore.Should().Contain(underscoreHit);
         await underscore.Should().Contain(otherSubHit);
         await underscore.Should().NotContain(notUnderscore);
 
-        var underscoreInSub = (await AppManager.Instance.ProfileModels(subId, $"{token}_")).Select(t => t.IndexId).ToList();
+        var underscoreInSub = (await ConfigDbQuery.ProfileModels(subId, $"{token}_")).Select(t => t.IndexId).ToList();
         await string.Join(",", underscoreInSub).Should().BeEqualTo(underscoreHit);
 
-        var percent = (await AppManager.Instance.ProfileModels(subId, $"{token}%")).Select(t => t.IndexId).ToList();
+        var percent = (await ConfigDbQuery.ProfileModels(subId, $"{token}%")).Select(t => t.IndexId).ToList();
         await string.Join(",", percent).Should().BeEqualTo(percentHit);
 
         // Single quotes are stripped from the filter, as before: "it's" matches "its".
-        var quote = (await AppManager.Instance.ProfileModels(subId, $"{token}it's")).Select(t => t.IndexId).ToList();
+        var quote = (await ConfigDbQuery.ProfileModels(subId, $"{token}it's")).Select(t => t.IndexId).ToList();
         await string.Join(",", quote).Should().BeEqualTo(quoteHit);
     }
 

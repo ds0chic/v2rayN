@@ -66,7 +66,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
 
             var finalRule = BuildFinalRule();
-            if (!string.IsNullOrEmpty(finalRule?.balancerTag))
+            if (!string.IsNullOrEmpty(finalRule?.balancerTag)
+                || finalRule?.outboundTag != Global.ProxyTag)
             {
                 _coreConfig.routing.rules.Add(finalRule);
             }
@@ -176,13 +177,13 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 var tag = Global.ProxyTag + inbound.port.ToString();
                 var isBalancer = false;
                 //outbound
-                var proxyOutbounds =
-                    new CoreConfigV2rayService(context with { Node = item }).BuildAllProxyOutbounds(tag);
+                var service = new CoreConfigV2rayService(context with { Node = item });
+                var proxyOutbounds = service.BuildAllProxyOutbounds(tag);
                 _coreConfig.outbounds.AddRange(proxyOutbounds);
                 if (proxyOutbounds.Count(n => n.tag.StartsWith(tag)) > 1)
                 {
                     isBalancer = true;
-                    var multipleLoad = _node.GetProtocolExtra().MultipleLoad ?? EMultipleLoad.LeastPing;
+                    var multipleLoad = service.FindFirstPolicyGroupMultipleLoad() ?? EMultipleLoad.LeastPing;
                     GenObservatory(multipleLoad, tag);
                     GenBalancer(multipleLoad, tag);
                 }
@@ -275,7 +276,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 },
             });
 
-            _coreConfig.routing.rules.Add(BuildFinalRule());
+            _coreConfig.routing.rules.Add(BuildFinalRule(false));
 
             if (_config.CoreBasicItem.EnableFragment)
             {

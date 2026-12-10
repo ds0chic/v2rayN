@@ -105,7 +105,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public StatusBarViewModel()
     {
-        _config = AppManager.Instance.Config;
+        _config = ConfigTextHandler.Config;
         SelectedRouting = new();
         SelectedServer = new();
         RunningServerToolTipText = GetRunningServerToolTipText("-");
@@ -213,7 +213,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     private async Task Init()
     {
-        await ConfigHandler.InitBuiltinRouting(_config);
+        await ConfigDbHandler.InitBuiltinRouting();
         await RefreshRoutingsMenu();
         await InboundDisplayStatus();
         // The view refreshes its icon on initialization; interaction handlers are not registered yet.
@@ -235,6 +235,16 @@ public partial class StatusBarViewModel : MyReactiveObject
         sb.AppendLine($"{cmd} HTTP_PROXY={Global.HttpProtocol}{address}");
         sb.AppendLine($"{cmd} HTTPS_PROXY={Global.HttpProtocol}{address}");
         sb.AppendLine($"{cmd} ALL_PROXY={Global.Socks5Protocol}{address}");
+
+        if (Utils.IsWindows())
+        {
+            // The CMD "set" lines above are harmless in PowerShell, so both shells can use the same clipboard text.
+            // Environment variable names are case-insensitive on Windows, so the lowercase names are enough.
+            sb.AppendLine("");
+            sb.AppendLine($"$env:http_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:https_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:all_proxy=\"{Global.Socks5Protocol}{address}\"");
+        }
 
         await SetClipboardDataInteraction.HandleSafe(sb.ToString());
     }
@@ -262,7 +272,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         await RefreshServersMenu();
 
         //display running server
-        var running = await ConfigHandler.GetDefaultServer(_config);
+        var running = await ConfigTextHandler.GetDefaultServer();
         if (running != null)
         {
             RunningServerDisplay = running.GetSummary();
@@ -282,7 +292,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     private async Task RefreshServersMenu()
     {
-        var lstModel = await AppManager.Instance.ProfileModels(_config.SubIndexId, "");
+        var lstModel = await ConfigDbQuery.ProfileModels(_config.SubIndexId, "");
 
         if (lstModel?.Count > _config.GuiItem.TrayMenuServersLimit)
         {
@@ -314,7 +324,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public async Task<AvailabilityCheckResult?> TestServerAvailability()
     {
-        var item = await ConfigHandler.GetDefaultServer(_config);
+        var item = await ConfigTextHandler.GetDefaultServer();
         if (item == null)
         {
             return null;
@@ -368,7 +378,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         NoticeManager.Instance.SendMessageEx($"{ResUI.TipChangeSystemProxy} - {_config.SystemProxyItem.SysProxyType}");
 
         SystemProxySelected = (int)_config.SystemProxyItem.SysProxyType;
-        await ConfigHandler.SaveConfig(_config);
+        await ConfigTextHandler.SaveConfig();
     }
 
     public async Task ChangeSystemProxyAsync(ESysProxyType type, bool blChange)
@@ -388,7 +398,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public async Task RefreshRoutingsMenu()
     {
-        var routings = await AppManager.Instance.RoutingItems();
+        var routings = await ConfigDbQuery.RoutingItems();
 
         RoutingItems.ReplaceRange(routings);
 
@@ -402,13 +412,13 @@ public partial class StatusBarViewModel : MyReactiveObject
             return;
         }
 
-        var item = await AppManager.Instance.GetRoutingItem(SelectedRouting?.Id);
+        var item = await ConfigDbQuery.GetRoutingItem(SelectedRouting?.Id);
         if (item is null)
         {
             return;
         }
 
-        if (await ConfigHandler.SetDefaultRouting(_config, item) == 0)
+        if (await ConfigDbHandler.SetDefaultRouting(item) == 0)
         {
             NoticeManager.Instance.SendMessageEx(ResUI.TipChangeRouting);
             ReloadRequested.Publish();
@@ -443,13 +453,13 @@ public partial class StatusBarViewModel : MyReactiveObject
                 // The elevated instance restores TUN from LastEnableTun on startup
                 _config.TunModeItem.EnableTun = false;
                 _config.TunModeItem.LastEnableTun = true;
-                await ConfigHandler.SaveConfig(_config);
+                await ConfigTextHandler.SaveConfig();
                 Logging.SaveLog("[diag] DoEnableTun: not admin, rebooting as admin");
                 if (!await AppManager.Instance.RebootAsAdmin())
                 {
                     // Elevation was declined: keep running and put the toggle back
                     _config.TunModeItem.LastEnableTun = false;
-                    await ConfigHandler.SaveConfig(_config);
+                    await ConfigTextHandler.SaveConfig();
                     EnableTun = false;
                     NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
                 }
@@ -468,7 +478,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         }
 
         _config.TunModeItem.LastEnableTun = EnableTun;
-        await ConfigHandler.SaveConfig(_config);
+        await ConfigTextHandler.SaveConfig();
         Logging.SaveLog("[diag] DoEnableTun: reload requested");
         ReloadRequested.Publish();
     }

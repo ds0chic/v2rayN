@@ -11,7 +11,6 @@
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
-
     <Design.PreviewWith>
         <Border Padding="20">
             <!--  Add Controls for Previewer Here  -->
@@ -19,7 +18,7 @@
     </Design.PreviewWith>
 
     <Style Selector="DataGrid">
-        <Setter Property="RowHeight" Value="24" />
+        <Setter Property="RowHeight" Value="{DynamicResource DataGridRowHeight}" />
         <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
     </Style>
 
@@ -39,6 +38,10 @@
 
     <Style Selector="TabControl">
         <Setter Property="Theme" Value="{StaticResource LineTabControl}" />
+    </Style>
+
+    <Style Selector="TabStrip">
+        <Setter Property="Theme" Value="{StaticResource LineTabStrip}" />
     </Style>
 
     <Style Selector="Button.IconButton">

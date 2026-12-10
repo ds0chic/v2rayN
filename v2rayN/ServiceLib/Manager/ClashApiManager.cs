@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+
 namespace ServiceLib.Manager;
 
 public sealed class ClashApiManager
@@ -12,18 +14,27 @@ public sealed class ClashApiManager
     {
         for (var i = 0; i < 3; i++)
         {
-            var url = $"{ApiUrl}/proxies";
-            var resultTask = ClashApiHttpHelper.Instance.TryGetAsync(url);
+            ClashProxies? clashProxies = null;
+            ClashProviders? clashProviders = null;
+            try
+            {
+                var url = $"{ApiUrl}/proxies";
+                var resultTask = ClashApiHttpHelper.Instance.TryGetAsync(url);
 
-            var url2 = $"{ApiUrl}/providers/proxies";
-            var result2Task = ClashApiHttpHelper.Instance.TryGetAsync(url2);
+                var url2 = $"{ApiUrl}/providers/proxies";
+                var result2Task = ClashApiHttpHelper.Instance.TryGetAsync(url2);
 
-            await Task.WhenAll(resultTask, result2Task);
+                await Task.WhenAll(resultTask, result2Task);
 
-            var result = await resultTask;
-            var result2 = await result2Task;
-            var clashProxies = JsonUtils.Deserialize<ClashProxies>(result);
-            var clashProviders = JsonUtils.Deserialize<ClashProviders>(result2);
+                var result = await resultTask;
+                var result2 = await result2Task;
+                clashProxies = JsonUtils.Deserialize<ClashProxies>(result);
+                clashProviders = JsonUtils.Deserialize<ClashProviders>(result2);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog(_tag, ex);
+            }
 
             if (clashProxies is null && clashProviders is null)
             {
@@ -36,7 +47,7 @@ public sealed class ClashApiManager
             {
                 item = item with { Proxies = proxies };
             }
-            if (clashProviders.providers is { Count: > 0 } providers)
+            if (clashProviders?.providers is { Count: > 0 } providers)
             {
                 foreach (var provider in providers)
                 {
@@ -70,7 +81,7 @@ public sealed class ClashApiManager
     private async Task<int> TestProxyDelay(string name)
     {
         var url = $"{ApiUrl}/proxies/{Utils.UrlEncode(name)}/delay?timeout=10000&url=" +
-                  Utils.UrlEncode(AppManager.Instance.Config.SpeedTestItem.SpeedPingTestUrl);
+                  Utils.UrlEncode(ConfigTextHandler.Config.SpeedTestItem.SpeedPingTestUrl);
         return await SendTestRequest(url);
     }
 
@@ -78,7 +89,7 @@ public sealed class ClashApiManager
     {
         var url =
             $"{ApiUrl}/providers/proxies/{Utils.UrlEncode(providerName)}/{Utils.UrlEncode(name)}/healthcheck?timeout=10000&url=" +
-            Utils.UrlEncode(AppManager.Instance.Config.SpeedTestItem.SpeedPingTestUrl);
+            Utils.UrlEncode(ConfigTextHandler.Config.SpeedTestItem.SpeedPingTestUrl);
         return await SendTestRequest(url);
     }
 
@@ -97,9 +108,11 @@ public sealed class ClashApiManager
         try
         {
             var url = $"{ApiUrl}/proxies/{Utils.UrlEncode(groupName)}";
-            var headers = new Dictionary<string, string>();
-            headers.Add("name", nodeName);
-            await ClashApiHttpHelper.Instance.PutAsync(url, headers);
+            var jsonObject = new JsonObject
+            {
+                ["name"] = nodeName,
+            };
+            await ClashApiHttpHelper.Instance.PutAsync(url, jsonObject);
         }
         catch (Exception ex)
         {
@@ -109,18 +122,24 @@ public sealed class ClashApiManager
 
     public async Task UpdateClashMode(string mode)
     {
-        var headers = new Dictionary<string, string>
+        var jsonObject = new JsonObject
         {
-            { "mode", mode },
+            ["mode"] = mode,
         };
-        await UpdateConfig(headers);
+        await UpdateConfig(jsonObject);
     }
 
-    public async Task UpdateConfig(Dictionary<string, string> headers)
+    public async Task UpdateConfig(JsonObject jsonObject)
     {
-        var urlBase = $"{ApiUrl}/configs";
-
-        await ClashApiHttpHelper.Instance.PatchAsync(urlBase, headers);
+        try
+        {
+            var urlBase = $"{ApiUrl}/configs";
+            await ClashApiHttpHelper.Instance.PatchAsync(urlBase, jsonObject);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
     }
 
     public async Task<List<string>> GetClashModes()
@@ -153,14 +172,22 @@ public sealed class ClashApiManager
 
     public async Task<JsonObject> GetConfig()
     {
-        var url = $"{ApiUrl}/configs";
-        var result = await ClashApiHttpHelper.Instance.TryGetAsync(url);
-        var jsonNode = JsonUtils.ParseJson(result);
-        if (jsonNode is not JsonObject jsonObject)
+        try
         {
-            return new JsonObject();
+            var url = $"{ApiUrl}/configs";
+            var result = await ClashApiHttpHelper.Instance.TryGetAsync(url);
+            var jsonNode = JsonUtils.ParseJson(result);
+            if (jsonNode is not JsonObject jsonObject)
+            {
+                return new JsonObject();
+            }
+            return jsonObject;
         }
-        return jsonObject;
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+        return new JsonObject();
     }
 
     public async Task<ClashConnections?> GetConnections()

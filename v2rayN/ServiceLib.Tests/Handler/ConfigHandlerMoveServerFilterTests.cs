@@ -1,5 +1,5 @@
 using ServiceLib.Enums;
-using ServiceLib.Handler;
+using ServiceLib.Handler.Data;
 using ServiceLib.Manager;
 using ServiceLib.Tests.CoreConfig;
 
@@ -19,7 +19,7 @@ public class ConfigHandlerMoveServerFilterTests
         ProfileExManager.Instance.SetSort(visibleB, 30);
 
         // Filtered (visible) list is [A, B]; move B up above A. The hidden server stays at 20.
-        await ConfigHandler.MoveServer(config, [visibleA, visibleB], 1, EMove.Up);
+        await ConfigDbHandler.MoveServer([visibleA, visibleB], 1, EMove.Up);
 
         await ProfileExManager.Instance.GetSort(hidden).Should().BeEqualTo(20);
         await (ProfileExManager.Instance.GetSort(visibleB) < ProfileExManager.Instance.GetSort(visibleA)).Should().BeTrue();
@@ -38,7 +38,7 @@ public class ConfigHandlerMoveServerFilterTests
         ProfileExManager.Instance.SetSort(visibleB, 30);
 
         // Filtered (visible) list is [A, B]; move A down below B. The hidden server stays at 20.
-        await ConfigHandler.MoveServer(config, [visibleA, visibleB], 0, EMove.Down);
+        await ConfigDbHandler.MoveServer([visibleA, visibleB], 0, EMove.Down);
 
         await ProfileExManager.Instance.GetSort(hidden).Should().BeEqualTo(20);
         await (ProfileExManager.Instance.GetSort(visibleB) < ProfileExManager.Instance.GetSort(visibleA)).Should().BeTrue();

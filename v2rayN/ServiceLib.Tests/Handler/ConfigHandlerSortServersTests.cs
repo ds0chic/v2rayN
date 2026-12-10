@@ -1,5 +1,5 @@
 using ServiceLib.Common;
-using ServiceLib.Handler;
+using ServiceLib.Handler.Data;
 using ServiceLib.Manager;
 using ServiceLib.Models.Entities;
 using ServiceLib.Tests.CoreConfig;
@@ -40,7 +40,7 @@ public class ConfigHandlerSortServersTests
         ProfileExManager.Instance.SetTestDelay(ids[2], 50);
         ProfileExManager.Instance.SetTestDelay(ids[3], 0);
 
-        await ConfigHandler.SortServers(config, subId, EServerColName.DelayVal.ToString(), true);
+        await ConfigDbHandler.SortServers(subId, EServerColName.DelayVal.ToString(), true);
 
         var successMax = Math.Max(ProfileExManager.Instance.GetSort(ids[0]), ProfileExManager.Instance.GetSort(ids[2]));
         var failMin = Math.Min(ProfileExManager.Instance.GetSort(ids[1]), ProfileExManager.Instance.GetSort(ids[3]));

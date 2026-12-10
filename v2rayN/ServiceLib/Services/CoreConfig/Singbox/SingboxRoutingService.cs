@@ -10,13 +10,12 @@ public partial class CoreConfigSingboxService
             var simpleDnsItem = context.SimpleDnsItem;
 
             var defaultDomainResolverTag = Global.SingboxDirectDNSTag;
-            var dialDnsStrategy = Utils.DomainStrategy4Sbox(simpleDnsItem.Strategy4ProxyDial);
+            var dialDnsStrategy = GetDefaultDomainResolverStrategy();
 
             var rawDNSItem = context.RawDnsItem;
             if (rawDNSItem is { Enabled: true })
             {
                 defaultDomainResolverTag = Global.SingboxLocalDNSTag;
-                dialDnsStrategy = rawDNSItem.DomainStrategy4Freedom.IsNullOrEmpty() ? null : rawDNSItem.DomainStrategy4Freedom;
             }
             else if (!simpleDnsItem.Strategy4Freedom.IsNullOrEmpty())
             {
@@ -113,6 +112,7 @@ public partial class CoreConfigSingboxService
                 }
             }
 
+            var disableDnsHijack = string.Equals(_config.TunModeItem.DnsMode, "disabled", StringComparison.OrdinalIgnoreCase);
             if (_config.Inbound.First().SniffingEnabled)
             {
                 _coreConfig.route.rules.Add(new()
@@ -120,17 +120,20 @@ public partial class CoreConfigSingboxService
                     action = "sniff",
                     sniffer = BuildSniffers(_config.Inbound.First().DestOverride, context.RoutingItem)
                 });
-                _coreConfig.route.rules.Add(new()
+                if (!disableDnsHijack)
                 {
-                    type = "logical",
-                    mode = "or",
-                    action = "hijack-dns",
-                    rules =
-                    [
-                        new() { port = [53] },
-                        new() { protocol = ["dns"] },
-                    ],
-                });
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        type = "logical",
+                        mode = "or",
+                        action = "hijack-dns",
+                        rules =
+                        [
+                            new() { port = [53] },
+                            new() { protocol = ["dns"] },
+                        ],
+                    });
+                }
                 if (_config.CoreBasicItem.EnableFinalFragment)
                 {
                     _coreConfig.route.rules.Add(new()
@@ -143,11 +146,14 @@ public partial class CoreConfigSingboxService
             }
             else
             {
-                _coreConfig.route.rules.Add(new()
+                if (!disableDnsHijack)
                 {
-                    port = [53],
-                    action = "hijack-dns",
-                });
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        port = [53],
+                        action = "hijack-dns",
+                    });
+                }
                 if (_config.CoreBasicItem.EnableFinalFragment)
                 {
                     _coreConfig.route.rules.Add(new()
@@ -283,6 +289,20 @@ public partial class CoreConfigSingboxService
                 {
                     GenRoutingUserRule(item2);
                 }
+            }
+
+            var finalOutboundTag = RoutingRuleUtils.GetFinalOutboundTag(routing);
+            if (finalOutboundTag == Global.BlockTag)
+            {
+                // sing-box has no block outbound, an unconditional reject rule is the fallback.
+                _coreConfig.route.rules.Add(new()
+                {
+                    action = "reject",
+                });
+            }
+            else
+            {
+                _coreConfig.route.final = GenRoutingUserRuleOutbound(finalOutboundTag);
             }
         }
         catch (Exception ex)
@@ -631,5 +651,16 @@ public partial class CoreConfigSingboxService
         }
         list.Add("dns");
         return list;
+    }
+
+    private string? GetDefaultDomainResolverStrategy()
+    {
+        var rawDNSItem = context.RawDnsItem;
+        if (rawDNSItem is { Enabled: true })
+        {
+            return rawDNSItem.DomainStrategy4Freedom.IsNullOrEmpty() ? null : rawDNSItem.DomainStrategy4Freedom;
+        }
+
+        return Utils.DomainStrategy4Sbox(context.SimpleDnsItem.Strategy4ProxyDial);
     }
 }

@@ -138,7 +138,7 @@ public partial class LanShareCard : UserControl
     // True when the window holds LAN values that differ from what is stored in the config.
     private bool IsUnsaved()
     {
-        var saved = AppManager.Instance.Config.Inbound.FirstOrDefault();
+        var saved = ConfigTextHandler.Config.Inbound.FirstOrDefault();
         if (saved is null || _vm is null)
         {
             return false;
