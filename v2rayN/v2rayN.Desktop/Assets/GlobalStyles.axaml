@@ -52,7 +52,7 @@
     </Style>
 
     <!--  Primary action in every dialog: solid accent instead of the low-emphasis default.  -->
-    <Style Selector="Button#btnSave">
+    <Style Selector="Button#btnSave, Button#btnYes, Button#btnCheckUpdate">
         <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
         <Setter Property="Foreground" Value="{DynamicResource ForkPrimaryButtonForeground}" />
     </Style>

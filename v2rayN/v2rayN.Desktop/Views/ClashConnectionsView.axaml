@@ -7,6 +7,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     d:DesignHeight="450"
     d:DesignWidth="800"
@@ -14,24 +15,28 @@
     Design.DataContext="{x:Static dd:DesignData.ClashConnections}"
     mc:Ignorable="d">
 
-    <DockPanel Margin="2">
-        <WrapPanel
-            Margin="{StaticResource Margin4}"
-            VerticalAlignment="Center"
-            DockPanel.Dock="Top"
-            Orientation="Horizontal">
-
+    <DockPanel>
+        <Grid
+            Margin="12,6,12,6"
+            ColumnDefinitions="Auto,Auto,Auto,*,Auto"
+            DockPanel.Dock="Top">
             <TextBox
                 x:Name="txtHostFilter"
-                Width="200"
-                Margin="{StaticResource MarginLr8}"
+                Grid.Column="0"
+                Width="220"
+                Height="28"
+                MinHeight="0"
                 VerticalContentAlignment="Center"
+                Classes="pill"
                 PlaceholderText="{x:Static resx:ResUI.ConnectionsHostFilterTitle}" />
 
             <Button
                 x:Name="btnConnectionCloseAll"
-                Margin="{StaticResource MarginLr8}"
-                Classes="IconButton Success"
+                Grid.Column="1"
+                Width="28"
+                Height="28"
+                Margin="8,0,0,0"
+                Classes="IconButton"
                 ToolTip.Tip="{x:Static resx:ResUI.menuConnectionCloseAll}">
                 <Button.Content>
                     <PathIcon Data="{StaticResource SemiIconClose}" />
@@ -40,73 +45,84 @@
 
             <Button
                 x:Name="btnAutofitColumnWidth"
-                Margin="{StaticResource MarginLr8}"
-                Classes="IconButton Success"
+                Grid.Column="2"
+                Width="28"
+                Height="28"
+                Margin="2,0,0,0"
+                Classes="IconButton"
                 ToolTip.Tip="{x:Static resx:ResUI.menuProfileAutofitColumnWidth}">
                 <Button.Content>
                     <PathIcon Data="{StaticResource SemiIconExpand}" />
                 </Button.Content>
             </Button>
 
-            <TextBlock
-                Margin="{StaticResource MarginLr8}"
+            <StackPanel
+                Grid.Column="4"
                 VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbAutoRefresh}" />
-            <ToggleSwitch
-                x:Name="togAutoRefresh"
-                Margin="{StaticResource MarginLr8}"
-                HorizontalAlignment="Left" />
-        </WrapPanel>
+                Orientation="Horizontal"
+                Spacing="8">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Classes="secondary"
+                    Text="{x:Static resx:ResUI.TbAutoRefresh}" />
+                <ToggleSwitch
+                    x:Name="togAutoRefresh"
+                    HorizontalAlignment="Left"
+                    Theme="{DynamicResource SimpleToggleSwitch}" />
+            </StackPanel>
+        </Grid>
 
-        <Grid>
-        <DataGrid
-            x:Name="lstConnections"
-            AutoGenerateColumns="False"
-            BorderThickness="0"
-            CanUserResizeColumns="True"
-            GridLinesVisibility="Horizontal"
-            HeadersVisibility="Column"
-            IsReadOnly="True"
-            ItemsSource="{Binding ConnectionItems}">
-            <DataGrid.ContextMenu>
-                <ContextMenu>
-                    <MenuItem x:Name="menuConnectionClose" Header="{x:Static resx:ResUI.menuConnectionClose}" />
-                    <MenuItem x:Name="menuConnectionCloseAll" Header="{x:Static resx:ResUI.menuConnectionCloseAll}" />
-                </ContextMenu>
-            </DataGrid.ContextMenu>
-            <DataGrid.Columns>
-                <DataGridTextColumn
-                    Width="300"
-                    Binding="{Binding Host}"
-                    Header="{x:Static resx:ResUI.TbSortingHost}"
-                    Tag="Host" />
-                <DataGridTextColumn
-                    Width="500"
-                    Binding="{Binding Chain}"
-                    Header="{x:Static resx:ResUI.TbSortingChain}"
-                    Tag="Chain" />
-                <DataGridTextColumn
-                    Width="80"
-                    Binding="{Binding Network}"
-                    Header="{x:Static resx:ResUI.TbSortingNetwork}"
-                    Tag="Network" />
-                <DataGridTextColumn
-                    Width="160"
-                    Binding="{Binding Type}"
-                    Header="{x:Static resx:ResUI.TbSortingType}"
-                    Tag="Type" />
-                <DataGridTextColumn
-                    Width="100"
-                    Binding="{Binding ProcessPath}"
-                    Header="{x:Static resx:ResUI.TbSortingProcess}"
-                    Tag="ProcessPath" />
-                <DataGridTextColumn
-                    Width="100"
-                    Binding="{Binding Elapsed}"
-                    Header="{x:Static resx:ResUI.TbSortingTime}"
-                    Tag="Elapsed" />
-            </DataGrid.Columns>
-        </DataGrid>
+        <u:Divider DockPanel.Dock="Top" />
+
+        <Grid Margin="8,4,8,6">
+            <DataGrid
+                x:Name="lstConnections"
+                AutoGenerateColumns="False"
+                BorderThickness="0"
+                CanUserResizeColumns="True"
+                GridLinesVisibility="Horizontal"
+                HeadersVisibility="Column"
+                IsReadOnly="True"
+                ItemsSource="{Binding ConnectionItems}">
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem x:Name="menuConnectionClose" Header="{x:Static resx:ResUI.menuConnectionClose}" />
+                        <MenuItem x:Name="menuConnectionCloseAll" Header="{x:Static resx:ResUI.menuConnectionCloseAll}" />
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTextColumn
+                        Width="300"
+                        Binding="{Binding Host}"
+                        Header="{x:Static resx:ResUI.TbSortingHost}"
+                        Tag="Host" />
+                    <DataGridTextColumn
+                        Width="500"
+                        Binding="{Binding Chain}"
+                        Header="{x:Static resx:ResUI.TbSortingChain}"
+                        Tag="Chain" />
+                    <DataGridTextColumn
+                        Width="80"
+                        Binding="{Binding Network}"
+                        Header="{x:Static resx:ResUI.TbSortingNetwork}"
+                        Tag="Network" />
+                    <DataGridTextColumn
+                        Width="160"
+                        Binding="{Binding Type}"
+                        Header="{x:Static resx:ResUI.TbSortingType}"
+                        Tag="Type" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding ProcessPath}"
+                        Header="{x:Static resx:ResUI.TbSortingProcess}"
+                        Tag="ProcessPath" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding Elapsed}"
+                        Header="{x:Static resx:ResUI.TbSortingTime}"
+                        Tag="Elapsed" />
+                </DataGrid.Columns>
+            </DataGrid>
             <!-- fork: empty state while there are no connections; see CdsStates -->
             <Border x:Name="emptyConnections" Classes="emptyState">
                 <StackPanel>

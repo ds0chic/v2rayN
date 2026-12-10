@@ -10,6 +10,7 @@ public partial class AddGroupServerWindow : WindowBase<AddGroupServerViewModel>
     public AddGroupServerWindow()
     {
         InitializeComponent();
+        CdsMotion.AttachScrollFade(lstChild);
 
         Loaded += Window_Loaded;
         btnCancel.Click += (s, e) => Close();

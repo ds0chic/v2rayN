@@ -8,6 +8,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     x:Name="Root"
     d:DesignHeight="450"
@@ -28,31 +29,26 @@
                 Margin="12,6,12,6"
                 ColumnDefinitions="*,Auto"
                 DockPanel.Dock="Top">
-                <Grid Margin="{StaticResource MarginLr4}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Border Classes="segTrack" />
-                <Border x:Name="thumbGroup" Classes="segThumb" />
-                <ListBox
+                <u:SelectionList
                     x:Name="lstGroup"
+                    Margin="{StaticResource MarginLr4}"
                     Classes="segmented"
-                    Margin="2"
                     DisplayMemberBinding="{Binding Remarks}"
-                    ItemsSource="{Binding SubItems}"
-                    Theme="{DynamicResource PureCardRadioGroupListBox}">
-                    <ListBox.ItemsPanel>
+                    ItemsSource="{Binding SubItems}">
+                    <u:SelectionList.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
                         </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
+                    </u:SelectionList.ItemsPanel>
 
-                    <ListBox.ContextMenu>
+                    <u:SelectionList.ContextMenu>
                         <ContextMenu>
                             <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
                             <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
                             <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
                         </ContextMenu>
-                    </ListBox.ContextMenu>
-                </ListBox>
-                </Grid>
+                    </u:SelectionList.ContextMenu>
+                </u:SelectionList>
 
                 <StackPanel
                     Grid.Column="1"

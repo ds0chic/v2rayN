@@ -8,27 +8,30 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <sys:Double x:Key="QrcodeWidth">400</sys:Double>
+        <sys:Double x:Key="QrcodeWidth">360</sys:Double>
     </UserControl.Resources>
 
-    <!-- fork: the dialog host draws no box of its own, so the content carries its card -->
-    <Border Theme="{DynamicResource CardBorder}">
-    <Grid Margin="{StaticResource Margin8}" RowDefinitions="Auto,Auto">
-        <Image
-            Name="imgQrcode"
-            Width="{StaticResource QrcodeWidth}"
-            Height="{StaticResource QrcodeWidth}" />
+    <!-- fork: the dialog host draws no box of its own, so the content carries its overlayCard with a white QR quiet-zone -->
+    <Border Width="424" Classes="overlayCard">
+        <StackPanel Spacing="12">
+            <Border
+                Padding="12"
+                HorizontalAlignment="Center"
+                Background="White"
+                CornerRadius="12">
+                <Image
+                    Name="imgQrcode"
+                    Width="{StaticResource QrcodeWidth}"
+                    Height="{StaticResource QrcodeWidth}"
+                    RenderOptions.BitmapInterpolationMode="None" />
+            </Border>
 
-        <TextBox
-            x:Name="txtContent"
-            Grid.Row="1"
-            Width="{StaticResource QrcodeWidth}"
-            MaxHeight="100"
-            Margin="{StaticResource MarginTb8}"
-            VerticalAlignment="Center"
-            IsReadOnly="True"
-            TextWrapping="WrapWithOverflow" />
-
-    </Grid>
+            <TextBox
+                x:Name="txtContent"
+                MaxHeight="96"
+                HorizontalAlignment="Stretch"
+                IsReadOnly="True"
+                TextWrapping="WrapWithOverflow" />
+        </StackPanel>
     </Border>
 </UserControl>

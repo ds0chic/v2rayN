@@ -6,104 +6,65 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     d:DesignHeight="450"
     d:DesignWidth="800"
     Design.DataContext="{x:Static dd:DesignData.BackupAndRestore}"
     mc:Ignorable="d">
-    <UserControl.Styles>
-        <Style Selector="Button">
-            <Setter Property="MinWidth" Value="180" />
-        </Style>
-    </UserControl.Styles>
 
-    <DockPanel Margin="{StaticResource Margin8}">
-        <StackPanel Margin="{StaticResource Margin4}" DockPanel.Dock="Bottom">
-            <TextBlock
-                Name="txtMsg"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left" />
-        </StackPanel>
-
-        <StackPanel Grid.IsSharedSizeScope="True">
-            <Border
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Theme="{DynamicResource CardBorder}">
-
-                <Grid Margin="{StaticResource Margin4}" RowDefinitions="Auto,Auto,Auto,Auto">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="Auto"
-                            MinWidth="300"
-                            SharedSizeGroup="BackupLabel" />
-                        <ColumnDefinition
-                            Width="Auto"
-                            MinWidth="200"
-                            SharedSizeGroup="BackupButton" />
-                    </Grid.ColumnDefinitions>
+    <Border Width="540" Classes="overlayCard">
+        <StackPanel Spacing="12">
+            <Border Margin="0" Classes="settingsGroup">
+                <StackPanel Spacing="4">
                     <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="{StaticResource Margin4}"
+                        Classes="settingsGroupTitle"
                         Text="{x:Static resx:ResUI.menuLocalBackupAndRestore}" />
 
-                    <TextBlock
-                        Grid.Row="1"
-                        Grid.Column="0"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuLocalBackup}" />
-                    <Button
-                        Name="menuLocalBackup"
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuLocalBackup}" />
+                    <Grid Classes="settingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.menuLocalBackup}" />
+                        <Button
+                            x:Name="menuLocalBackup"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuLocalBackup}" />
+                    </Grid>
 
-                    <Separator
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
-                        Margin="{StaticResource MarginTb8}" />
+                    <u:Divider Margin="0,2" />
 
-                    <TextBlock
-                        Grid.Row="3"
-                        Grid.Column="0"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuLocalRestore}" />
-                    <Button
-                        Name="menuLocalRestore"
-                        Grid.Row="3"
-                        Grid.Column="1"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuLocalRestore}" />
-                </Grid>
+                    <Grid Classes="settingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.menuLocalRestore}" />
+                        <Button
+                            x:Name="menuLocalRestore"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuLocalRestore}" />
+                    </Grid>
+                </StackPanel>
             </Border>
-            <Border
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Theme="{DynamicResource CardBorder}">
-                <Grid Margin="{StaticResource Margin4}" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition
-                            Width="Auto"
-                            MinWidth="300"
-                            SharedSizeGroup="BackupLabel" />
-                        <ColumnDefinition
-                            Width="Auto"
-                            MinWidth="200"
-                            SharedSizeGroup="BackupButton" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Orientation="Horizontal">
-                        <TextBlock Margin="{StaticResource Margin4}" Text="{x:Static resx:ResUI.menuRemoteBackupAndRestore}" />
 
-                        <Button Margin="{StaticResource MarginLr8}" Classes="IconButton">
+            <Border Margin="0" Classes="settingsGroup">
+                <StackPanel Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Classes="settingsGroupTitle"
+                            Margin="0,2,0,4"
+                            Text="{x:Static resx:ResUI.menuRemoteBackupAndRestore}" />
+
+                        <Button
+                            x:Name="btnWebDavConfig"
+                            Width="28"
+                            Height="28"
+                            VerticalAlignment="Center"
+                            Classes="IconButton">
                             <Button.Content>
                                 <PathIcon Data="{StaticResource SemiIconMore}">
                                     <PathIcon.RenderTransform>
@@ -113,15 +74,14 @@
                             </Button.Content>
                             <Button.Flyout>
                                 <Flyout>
-                                    <StackPanel>
-                                        <Grid ColumnDefinitions="Auto,300" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                    <StackPanel Margin="4">
+                                        <Grid ColumnDefinitions="Auto,280" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                                             <TextBlock
                                                 Grid.Row="0"
                                                 Grid.Column="0"
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
                                                 Text="{x:Static resx:ResUI.LvWebDavUrl}" />
-
                                             <TextBox
                                                 x:Name="txtWebDavUrl"
                                                 Grid.Row="0"
@@ -136,7 +96,6 @@
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
                                                 Text="{x:Static resx:ResUI.LvWebDavUserName}" />
-
                                             <TextBox
                                                 x:Name="txtWebDavUserName"
                                                 Grid.Row="1"
@@ -150,13 +109,14 @@
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
                                                 Text="{x:Static resx:ResUI.LvWebDavPassword}" />
-
                                             <TextBox
                                                 x:Name="txtWebDavPassword"
                                                 Grid.Row="2"
                                                 Grid.Column="1"
                                                 Margin="{StaticResource Margin4}"
-                                                VerticalAlignment="Center" />
+                                                VerticalAlignment="Center"
+                                                Classes="revealPasswordButton"
+                                                PasswordChar="•" />
 
                                             <TextBlock
                                                 Grid.Row="3"
@@ -164,7 +124,6 @@
                                                 Margin="{StaticResource Margin4}"
                                                 VerticalAlignment="Center"
                                                 Text="{x:Static resx:ResUI.LvWebDavDirName}" />
-
                                             <TextBox
                                                 x:Name="txtWebDavDirName"
                                                 Grid.Row="3"
@@ -176,7 +135,8 @@
                                                 x:Name="menuWebDavCheck"
                                                 Grid.Row="4"
                                                 Grid.Column="1"
-                                                Margin="{StaticResource Margin4}"
+                                                MinWidth="100"
+                                                Margin="4,8,4,4"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
                                                 Content="{x:Static resx:ResUI.LvWebDavCheck}" />
@@ -185,43 +145,49 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-
                     </StackPanel>
 
-                    <TextBlock
-                        Grid.Row="1"
-                        Grid.Column="0"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuRemoteBackup}" />
-                    <Button
-                        Name="menuRemoteBackup"
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuRemoteBackup}" />
+                    <Grid Classes="settingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.menuRemoteBackup}" />
+                        <Button
+                            x:Name="menuRemoteBackup"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuRemoteBackup}" />
+                    </Grid>
 
-                    <Separator
-                        Grid.Row="2"
-                        Grid.Column="0"
-                        Grid.ColumnSpan="2"
-                        Margin="{StaticResource MarginTb8}" />
-                    <TextBlock
-                        Grid.Row="3"
-                        Grid.Column="0"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.menuRemoteRestore}" />
-                    <Button
-                        Name="menuRemoteRestore"
-                        Grid.Row="3"
-                        Grid.Column="1"
-                        Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        Content="{x:Static resx:ResUI.menuRemoteRestore}" />
-                </Grid>
+                    <u:Divider Margin="0,2" />
+
+                    <Grid Classes="settingRow" ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.menuRemoteRestore}" />
+                        <Button
+                            x:Name="menuRemoteRestore"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuRemoteRestore}" />
+                    </Grid>
+                </StackPanel>
             </Border>
+
+            <u:Banner
+                Margin="0"
+                CanClose="False"
+                Classes="Bordered"
+                IsVisible="{Binding #txtMsg.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Type="Information">
+                <TextBlock
+                    x:Name="txtMsg"
+                    HorizontalAlignment="Left"
+                    TextWrapping="Wrap" />
+            </u:Banner>
         </StackPanel>
-    </DockPanel>
+    </Border>
 </UserControl>

@@ -10,8 +10,28 @@ internal class UI
 
     public static async Task<ButtonResult> ShowYesNo(string msg)
     {
-        var owner = WindowDialog.TryGetOwnerWindow();
+        Window? owner = null;
+        try
+        {
+            owner = WindowDialog.TryGetOwnerWindow();
+        }
+        catch
+        {
+            // No open window yet
+        }
+
         var box = new MessageBoxDialog(caption, msg);
+        if (owner is not { IsVisible: true })
+        {
+            box.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            box.ShowInTaskbar = true;
+            var tcs = new TaskCompletionSource<ButtonResult>();
+            box.Closed += (_, _) => tcs.TrySetResult(box.Result);
+            box.Show();
+            box.Activate();
+            return await tcs.Task;
+        }
+
         var result = await box.ShowDialog<ButtonResult>(owner);
         return result == ButtonResult.Yes ? ButtonResult.Yes : ButtonResult.No;
     }

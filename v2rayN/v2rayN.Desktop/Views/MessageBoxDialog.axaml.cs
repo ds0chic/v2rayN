@@ -4,6 +4,8 @@ namespace v2rayN.Desktop.Views;
 
 public partial class MessageBoxDialog : Window
 {
+    public ButtonResult Result { get; private set; } = ButtonResult.No;
+
     public MessageBoxDialog()
         : this(string.Empty, string.Empty)
     {
@@ -25,6 +27,7 @@ public partial class MessageBoxDialog : Window
         btnYes.Click += BtnYes_Click;
         btnNo.Click += BtnNo_Click;
         Opened += (s, e) => DarkTitleBarHelper.Apply(this);
+        Opened += (s, e) => v2rayN.Desktop.ViewModels.ThemeSettingViewModel.ApplyUserFontClass(this);
 
         Opened += MessageBoxDialog_Opened;
 
@@ -38,11 +41,13 @@ public partial class MessageBoxDialog : Window
 
     private void BtnYes_Click(object? sender, RoutedEventArgs e)
     {
+        Result = ButtonResult.Yes;
         Close(ButtonResult.Yes);
     }
 
     private void BtnNo_Click(object? sender, RoutedEventArgs e)
     {
+        Result = ButtonResult.No;
         Close(ButtonResult.No);
     }
 }

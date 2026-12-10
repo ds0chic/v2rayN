@@ -10,6 +10,7 @@ public partial class RoutingSettingWindow : WindowBase<RoutingSettingViewModel>
     public RoutingSettingWindow()
     {
         InitializeComponent();
+        CdsMotion.AttachScrollFade(lstRoutings);
 
         Closing += RoutingSettingWindow_Closing;
         KeyDown += RoutingSettingWindow_KeyDown;

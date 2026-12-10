@@ -6,6 +6,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:views="clr-namespace:v2rayN.Desktop.Views"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuFullConfigTemplate}"
@@ -16,12 +17,13 @@
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <DockPanel Margin="{StaticResource Margin8}">
+    <DockPanel Margin="12,8,12,12">
         <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Center"
+            Margin="0,10,0,0"
+            HorizontalAlignment="Right"
             DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
+            Orientation="Horizontal"
+            Spacing="8">
             <Button
                 x:Name="btnSave"
                 MinWidth="100"
@@ -30,7 +32,6 @@
             <Button
                 x:Name="btnCancel"
                 MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
                 Content="{x:Static resx:ResUI.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
@@ -38,25 +39,24 @@
         <TabControl HorizontalContentAlignment="Stretch">
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbRayFullConfigTemplate}">
                 <DockPanel Margin="{StaticResource Margin4}">
-                    <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto,Auto">
-
-                        <TextBlock
+                    <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto">
+                        <u:Banner
                             Grid.Row="0"
                             Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
-                            TextWrapping="Wrap" />
+                            CanClose="False"
+                            Classes="Bordered"
+                            Type="Information">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
+                                    TextWrapping="Wrap" />
+                                <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
+                                    <TextBlock Text="{x:Static resx:ResUI.TbRayFullConfigTemplateDesc}" />
+                                </HyperlinkButton>
+                            </StackPanel>
+                        </u:Banner>
 
-                        <TextBlock
-                            Grid.Row="1"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center">
-                            <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
-                                <TextBlock Text="{x:Static resx:ResUI.TbRayFullConfigTemplateDesc}" />
-                            </HyperlinkButton>
-                        </TextBlock>
-
-                        <StackPanel Grid.Row="2" Orientation="Horizontal">
+                        <StackPanel Grid.Row="1" Orientation="Horizontal">
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
@@ -94,47 +94,42 @@
 
                     <Grid Margin="{StaticResource Margin4}" ColumnDefinitions="*,10,*">
 
-                        <HeaderedContentControl
+                        <u:UrsaGroupBox
                             Grid.Column="0"
-                            BorderBrush="Gray"
-                            BorderThickness="1"
                             Header="xray config template json">
                             <views:JsonEditor x:Name="rayFullConfigTemplate" VerticalAlignment="Stretch" />
-                        </HeaderedContentControl>
+                        </u:UrsaGroupBox>
 
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
-                        <HeaderedContentControl
+                        <u:UrsaGroupBox
                             Grid.Column="2"
-                            BorderBrush="Gray"
-                            BorderThickness="1"
                             Header="xray tun config template json">
                             <views:JsonEditor x:Name="rayFullTunConfigTemplate" VerticalAlignment="Stretch" />
-                        </HeaderedContentControl>
+                        </u:UrsaGroupBox>
                     </Grid>
                 </DockPanel>
             </TabItem>
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbSBFullConfigTemplate}">
                 <DockPanel Margin="{StaticResource Margin4}">
-                    <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto,Auto">
-
-                        <TextBlock
+                    <Grid DockPanel.Dock="Top" RowDefinitions="Auto,Auto">
+                        <u:Banner
                             Grid.Row="0"
                             Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
-                            TextWrapping="Wrap" />
+                            CanClose="False"
+                            Classes="Bordered"
+                            Type="Information">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    Text="{x:Static resx:ResUI.TbFullConfigTemplateDesc}"
+                                    TextWrapping="Wrap" />
+                                <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
+                                    <TextBlock Text="{x:Static resx:ResUI.TbSBFullConfigTemplateDesc}" />
+                                </HyperlinkButton>
+                            </StackPanel>
+                        </u:Banner>
 
-                        <TextBlock
-                            Grid.Row="1"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center">
-                            <HyperlinkButton Classes="WithIcon" Click="linkFullConfigTemplateDoc_Click">
-                                <TextBlock Text="{x:Static resx:ResUI.TbSBFullConfigTemplateDesc}" />
-                            </HyperlinkButton>
-                        </TextBlock>
-
-                        <StackPanel Grid.Row="2" Orientation="Horizontal">
+                        <StackPanel Grid.Row="1" Orientation="Horizontal">
                             <TextBlock
                                 Margin="{StaticResource Margin4}"
                                 VerticalAlignment="Center"
@@ -172,23 +167,19 @@
 
                     <Grid Margin="{StaticResource Margin4}" ColumnDefinitions="*,10,*">
 
-                        <HeaderedContentControl
+                        <u:UrsaGroupBox
                             Grid.Column="0"
-                            BorderBrush="Gray"
-                            BorderThickness="1"
                             Header="sing-box config template json">
                             <views:JsonEditor x:Name="sbFullConfigTemplate" VerticalAlignment="Stretch" />
-                        </HeaderedContentControl>
+                        </u:UrsaGroupBox>
 
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
-                        <HeaderedContentControl
+                        <u:UrsaGroupBox
                             Grid.Column="2"
-                            BorderBrush="Gray"
-                            BorderThickness="1"
                             Header="sing-box tun config template json">
                             <views:JsonEditor x:Name="sbFullTunConfigTemplate" VerticalAlignment="Stretch" />
-                        </HeaderedContentControl>
+                        </u:UrsaGroupBox>
                     </Grid>
                 </DockPanel>
             </TabItem>

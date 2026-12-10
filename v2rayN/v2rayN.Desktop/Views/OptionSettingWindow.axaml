@@ -28,62 +28,6 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Margin" Value="0,1,8,1" />
         </Style>
-        <Style Selector="Border.settingsGroup">
-            <Setter Property="Padding" Value="16,8,16,12" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="CornerRadius" Value="{StaticResource ForkRadius}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
-            <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
-        </Style>
-        <Style Selector="TextBlock.settingsGroupTitle">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
-            <Setter Property="Margin" Value="0,2,0,6" />
-        </Style>
-        <Style Selector="Border.infoDot">
-            <Setter Property="Width" Value="15" />
-            <Setter Property="Height" Value="15" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorText3}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Help" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Easing="CubicEaseOut" Property="BorderBrush" Duration="0:0:0.14" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.infoDot:pointerover">
-            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
-        </Style>
-        <Style Selector="Border.infoDot > TextBlock">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.settingsTip">
-            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.coreBadge">
-            <Setter Property="Background" Value="{DynamicResource SemiColorFill1}" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="6,1" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.coreBadge > TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
-        </Style>
     </Window.Styles>
     <DockPanel Margin="{StaticResource Margin8}">
         <StackPanel

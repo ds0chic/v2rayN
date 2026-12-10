@@ -1,82 +1,161 @@
+using Avalonia.Animation.Easings;
 using Avalonia.Controls.Primitives;
+using Avalonia.Rendering.Composition;
 using Avalonia.VisualTree;
 
 namespace v2rayN.Desktop.Common;
 
 /// <summary>
-/// fork: pieces of the Claude design language that a style cannot express: a thumb that slides to the selected
-/// segment, and scroll-edge fade masks.
+/// fork: GPU-composited motion (off-UI-thread at native VSync refresh rate via Avalonia Composition) and scroll-edge fade masks.
 /// </summary>
 public static class CdsMotion
 {
+    private static readonly SplineEasing EaseOutQuint = new(0.16, 1, 0.3, 1);
+    private static readonly SplineEasing EaseEnter = new(0.22, 1, 0.36, 1);
+    private static readonly SplineEasing EaseExit = new(0.4, 0, 1, 1);
+    private static bool _initialized;
+
     /// <summary>
-    /// Keeps <paramref name="thumb"/> (a sibling of <paramref name="list"/> in the same Grid, drawn behind it) on the
-    /// selected item. The thumb's Margin/Width/Height carry transitions (see ForkTheme), so it slides.
+    /// Registers global off-UI-thread GPU compositor animations for Ursa toasts, popups/menus/flyouts, overlay cards, and empty states.
+    /// Runs entirely on Avalonia's render/compositor thread with zero layout invalidations.
     /// </summary>
-    public static void AttachSegmentedThumb(ListBox list, Border thumb)
+    public static void InitializeGpuMotion()
     {
-        var placed = false;
-        var pending = false;
-
-        void Place()
+        if (_initialized)
         {
-            pending = false;
-            if (thumb.Parent is not Visual host
-                || list.SelectedIndex < 0
-                || list.ContainerFromIndex(list.SelectedIndex) is not Control item
-                || item.Bounds.Width <= 0)
-            {
-                thumb.IsVisible = false;
-                placed = false;
-                return;
-            }
+            return;
+        }
+        _initialized = true;
 
-            var p = item.TranslatePoint(new Point(0, 0), host);
-            if (p is null)
+        // 1. Bottom-right Ursa NotificationCard: GPU implicit stack glide + GPU enter/exit slide & fade
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<Ursa.Controls.NotificationCard>((card, e) =>
+        {
+            TextOptions.SetTextOptions(card, new TextOptions { TextRenderingMode = TextRenderingMode.Antialias });
+            var surface = e.NameScope.Find<Border>("PART_MotionWrapper") ?? e.NameScope.Find<Border>("PART_RootBorder");
+            if (surface is null)
             {
                 return;
             }
 
-            var margin = new Thickness(p.Value.X, p.Value.Y, 0, 0);
-            if (!placed)
+            void PlayToastEnter()
             {
-                // first placement (or after a re-layout from nothing): jump, do not fly in from the corner
-                var transitions = thumb.Transitions;
-                thumb.Transitions = null;
-                thumb.Width = item.Bounds.Width;
-                thumb.Height = item.Bounds.Height;
-                thumb.Margin = margin;
-                thumb.IsVisible = true;
-                placed = true;
-                Dispatcher.UIThread.Post(() => thumb.Transitions = transitions, DispatcherPriority.Background);
-                return;
+                if (ElementComposition.GetElementVisual(card) is { } cardComp)
+                {
+                    var compositor = cardComp.Compositor;
+                    var offsetAnim = compositor.CreateVector3DKeyFrameAnimation();
+                    offsetAnim.Target = "Offset";
+                    offsetAnim.InsertExpressionKeyFrame(1.0f, "this.FinalValue", EaseOutQuint);
+                    offsetAnim.Duration = TimeSpan.FromMilliseconds(260);
+                    var implicitAnimations = compositor.CreateImplicitAnimationCollection();
+                    implicitAnimations["Offset"] = offsetAnim;
+                    cardComp.ImplicitAnimations = implicitAnimations;
+                }
+
+                PlayGpuSlideFade(surface, fromOffset: new Vector3D(44, 6, 0), toOffset: default, fromOpacity: 0f, toOpacity: 1f,
+                    moveMs: 260, fadeMs: 180, EaseOutQuint);
             }
 
-            thumb.IsVisible = true;
-            thumb.Width = item.Bounds.Width;
-            thumb.Height = item.Bounds.Height;
-            thumb.Margin = margin;
+            if (card.IsAttachedToVisualTree())
+            {
+                PlayToastEnter();
+            }
+            else
+            {
+                void OnAttached(object? s, VisualTreeAttachmentEventArgs _)
+                {
+                    card.AttachedToVisualTree -= OnAttached;
+                    PlayToastEnter();
+                }
+                card.AttachedToVisualTree += OnAttached;
+            }
+
+            card.GetObservable(Ursa.Controls.MessageCard.IsClosingProperty).Subscribe(closing =>
+            {
+                if (closing && surface.IsAttachedToVisualTree())
+                {
+                    PlayGpuSlideFade(surface, fromOffset: default, toOffset: new Vector3D(36, 0, 0), fromOpacity: 1f, toOpacity: 0f,
+                        moveMs: 200, fadeMs: 170, EaseExit);
+                }
+            });
+        });
+
+        // 2. Popups (ContextMenu, MenuFlyoutPresenter, FlyoutPresenter): GPU rise & fade on inner border (zero Margin layout thrash)
+        AttachPopupPresenterGpuEnter<ContextMenu>();
+        AttachPopupPresenterGpuEnter<MenuFlyoutPresenter>();
+        AttachPopupPresenterGpuEnter<FlyoutPresenter>();
+
+        // 3. DialogHost overlay cards & empty-state blocks: GPU rise & fade (zero Padding layout thrash)
+        Control.LoadedEvent.AddClassHandler<Border>((border, _) =>
+        {
+            if (border.IsVisible && (border.Classes.Contains("overlayCard") || border.Classes.Contains("emptyState")))
+            {
+                PlayGpuSlideFade(border, fromOffset: new Vector3D(0, 10, 0), toOffset: default, fromOpacity: 0f, toOpacity: 1f,
+                    moveMs: 240, fadeMs: 180, EaseOutQuint);
+            }
+        });
+        Visual.IsVisibleProperty.Changed.AddClassHandler<Border>((border, e) =>
+        {
+            if (e.NewValue is true
+                && border.IsAttachedToVisualTree()
+                && (border.Classes.Contains("overlayCard") || border.Classes.Contains("emptyState")))
+            {
+                PlayGpuSlideFade(border, fromOffset: new Vector3D(0, 10, 0), toOffset: default, fromOpacity: 0f, toOpacity: 1f,
+                    moveMs: 240, fadeMs: 180, EaseOutQuint);
+            }
+        });
+    }
+
+    private static void AttachPopupPresenterGpuEnter<TPresenter>() where TPresenter : TemplatedControl
+    {
+        Control.LoadedEvent.AddClassHandler<TPresenter>((presenter, _) =>
+        {
+            var inner = presenter.GetVisualChildren().OfType<Border>().FirstOrDefault();
+            if (inner is not null)
+            {
+                PlayGpuSlideFade(inner, fromOffset: new Vector3D(0, 6, 0), toOffset: default, fromOpacity: 0f, toOpacity: 1f,
+                    moveMs: 185, fadeMs: 145, EaseOutQuint);
+            }
+        });
+    }
+
+    private static void PlayGpuSlideFade(
+        Visual target,
+        Vector3D fromOffset,
+        Vector3D toOffset,
+        float fromOpacity,
+        float toOpacity,
+        int moveMs,
+        int fadeMs,
+        SplineEasing easing)
+    {
+        if (ElementComposition.GetElementVisual(target) is not { } comp)
+        {
+            return;
         }
 
-        void Queue()
-        {
-            if (pending)
-            {
-                return;
-            }
+        var compositor = comp.Compositor;
+        comp.Translation = toOffset;
+        comp.Opacity = toOpacity;
 
-            pending = true;
-            Dispatcher.UIThread.Post(Place, DispatcherPriority.Loaded);
-        }
+        var move = compositor.CreateVector3DKeyFrameAnimation();
+        move.Target = "Translation";
+        move.InsertKeyFrame(0f, fromOffset);
+        move.InsertKeyFrame(1f, toOffset, easing);
+        move.Duration = TimeSpan.FromMilliseconds(moveMs);
 
-        list.SelectionChanged += (_, _) => Queue();
-        list.LayoutUpdated += (_, _) => Queue();
-        list.AttachedToVisualTree += (_, _) => Queue();
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.InsertKeyFrame(0f, fromOpacity);
+        fade.InsertKeyFrame(1f, toOpacity, EaseEnter);
+        fade.Duration = TimeSpan.FromMilliseconds(fadeMs);
+
+        comp.StartAnimation("Translation", move);
+        comp.StartAnimation("Opacity", fade);
     }
 
     /// <summary>
     /// Fades the top / bottom 28 px of <paramref name="target"/> to transparent, but only on the side that still has
-    /// content to scroll to. <paramref name="read"/> returns (offset, maxOffset).
+    /// content to scroll to.
     /// </summary>
     private static void ApplyFadeMask(Control target, double offset, double max)
     {

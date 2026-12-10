@@ -10,6 +10,7 @@ public partial class ClashConnectionsView : ReactiveUserControl<ClashConnections
     public ClashConnectionsView()
     {
         InitializeComponent();
+        CdsMotion.AttachScrollFade(lstConnections);
 
         _config = ConfigTextHandler.Config;
 

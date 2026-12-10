@@ -26,9 +26,16 @@ public partial class JsonEditor : UserControl
     {
         InitializeComponent();
 
-        var isDark = Application.Current?.ActualThemeVariant != ThemeVariant.Light;
-        Editor.SyntaxHighlighting = isDark ? SHighlightingDark.Value : SHighlightingLight.Value;
+        ApplyThemeHighlighting();
+        ActualThemeVariantChanged += (_, _) => ApplyThemeHighlighting();
         Editor.TextArea.TextView.Options.EnableHyperlinks = false;
+        Editor.Loaded += (_, _) =>
+        {
+            if (Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Editor).OfType<ScrollViewer>().FirstOrDefault() is { } sv)
+            {
+                CdsMotion.AttachScrollFade(sv, Editor);
+            }
+        };
 
         Editor.TextChanged += (_, _) =>
         {
@@ -50,6 +57,12 @@ public partial class JsonEditor : UserControl
         {
             Text = "{\n  \"key\": \"value\",\n  \"number\": 123,\n  \"boolean\": true,\n  \"nullValue\": null\n}";
         }
+    }
+
+    private void ApplyThemeHighlighting()
+    {
+        var isDark = ActualThemeVariant != ThemeVariant.Light;
+        Editor.SyntaxHighlighting = isDark ? SHighlightingDark.Value : SHighlightingLight.Value;
     }
 
     private static IHighlightingDefinition BuildHighlighting(bool dark)

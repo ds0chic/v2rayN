@@ -19,6 +19,8 @@
 		<PackageReference Include="Avalonia.Desktop" />
 		<PackageReference Condition="'$(Configuration)' == 'Debug'" Include="AvaloniaUI.DiagnosticsSupport" />
 		<PackageReference Include="DialogHost.Avalonia" />
+		<PackageReference Include="Irihi.Ursa" />
+		<PackageReference Include="Irihi.Ursa.Themes.Semi" />
 		<PackageReference Include="ProDataGrid" />
 		<PackageReference Include="ReactiveUI.Avalonia" />
 		<PackageReference Include="Semi.Avalonia" />

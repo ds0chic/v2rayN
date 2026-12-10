@@ -10,6 +10,7 @@ public partial class RoutingRuleSettingWindow : WindowBase<RoutingRuleSettingVie
     public RoutingRuleSettingWindow()
     {
         InitializeComponent();
+        CdsMotion.AttachScrollFade(lstRules);
 
         Loaded += Window_Loaded;
         btnCancel.Click += (s, e) => Close();

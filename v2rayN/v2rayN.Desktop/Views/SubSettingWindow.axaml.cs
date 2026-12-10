@@ -12,6 +12,7 @@ public partial class SubSettingWindow : WindowBase<SubSettingViewModel>
     public SubSettingWindow()
     {
         InitializeComponent();
+        CdsMotion.AttachScrollFade(lstSubscription);
 
         menuClose.Click += menuClose_Click;
         Loaded += Window_Loaded;

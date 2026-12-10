@@ -16,12 +16,13 @@
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
-    <DockPanel Margin="{StaticResource Margin8}">
+    <DockPanel Margin="12,8,12,12">
         <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Center"
+            Margin="0,10,0,0"
+            HorizontalAlignment="Right"
             DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
+            Orientation="Horizontal"
+            Spacing="8">
             <Button
                 x:Name="btnSave"
                 MinWidth="100"
@@ -30,19 +31,21 @@
             <Button
                 x:Name="btnCancel"
                 MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
                 Content="{x:Static resx:ResUI.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
 
+        <Border
+            Margin="0,0,0,8"
+            Classes="settingsGroup"
+            DockPanel.Dock="Top">
         <Grid
             ColumnDefinitions="300,Auto,Auto"
-            DockPanel.Dock="Top"
             RowDefinitions="Auto,Auto,Auto,Auto">
             <TextBlock
                 Grid.Row="0"
                 Grid.Column="0"
-                Margin="{StaticResource Margin4}"
+                Classes="settingsGroupTitle"
                 Text="{x:Static resx:ResUI.menuServers}" />
 
             <TextBlock
@@ -89,15 +92,20 @@
                     Margin="{StaticResource Margin4}" />
             </Grid>
         </Grid>
+        </Border>
 
+        <Border
+            Margin="0"
+            Padding="8,4,8,8"
+            Classes="card"
+            ClipToBounds="True">
         <TabControl
             x:Name="tabControl"
-            HorizontalContentAlignment="Stretch"
-            DockPanel.Dock="Top">
+            HorizontalContentAlignment="Stretch">
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerList}">
                 <Grid
                     Margin="{StaticResource Margin8}"
-                    ColumnDefinitions="Auto,Auto,Auto"
+                    ColumnDefinitions="Auto,360,*"
                     RowDefinitions="Auto,Auto,Auto">
 
                     <TextBlock
@@ -110,8 +118,8 @@
                         x:Name="cmbSubChildItems"
                         Grid.Row="0"
                         Grid.Column="1"
-                        Width="600"
                         Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Stretch"
                         DisplayMemberBinding="{Binding Remarks}"
                         ItemsSource="{Binding SubItems}" />
                     <TextBlock
@@ -119,6 +127,7 @@
                         Grid.Column="2"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
+                        Classes="secondary"
                         Text="{x:Static resx:ResUI.TbPolicyGroupSubChildTip}"
                         TextWrapping="Wrap" />
 
@@ -132,8 +141,8 @@
                         x:Name="cmbFilter"
                         Grid.Row="1"
                         Grid.Column="1"
-                        Width="600"
                         Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         IsEditable="True" />
                 </Grid>
@@ -261,5 +270,6 @@
                 </DataGrid>
             </TabItem>
         </TabControl>
+        </Border>
     </DockPanel>
 </Window>

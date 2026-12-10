@@ -9,7 +9,7 @@ public partial class ProfilesSelectWindow : WindowBase<ProfilesSelectViewModel>
     public ProfilesSelectWindow()
     {
         InitializeComponent();
-        CdsMotion.AttachSegmentedThumb(lstGroup, thumbGroup);
+        CdsMotion.AttachScrollFade(lstProfiles);
 
         btnCancel.Click += (_, _) => Close();
         btnAutofitColumnWidth.Click += BtnAutofitColumnWidth_Click;

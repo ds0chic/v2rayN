@@ -6,6 +6,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuAddCustomServer}"
     Width="700"
@@ -15,12 +16,13 @@
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <DockPanel Margin="{StaticResource Margin8}">
+    <DockPanel Margin="12,8,12,12">
         <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Center"
+            Margin="0,10,0,0"
+            HorizontalAlignment="Right"
             DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
+            Orientation="Horizontal"
+            Spacing="8">
             <Button
                 x:Name="btnSave"
                 MinWidth="100"
@@ -29,17 +31,17 @@
             <Button
                 x:Name="btnCancel"
                 MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
                 Content="{x:Static resx:ResUI.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <Border Classes="settingsGroup">
             <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                 <TextBlock
                     Grid.Row="0"
                     Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
+                    Classes="settingsGroupTitle"
                     Text="{x:Static resx:ResUI.menuServers}" />
 
                 <TextBlock
@@ -103,11 +105,11 @@
                     HorizontalAlignment="Left"
                     MaxDropDownHeight="1000" />
 
-                <Separator
+                <u:Divider
                     Grid.Row="4"
                     Grid.Column="0"
                     Grid.ColumnSpan="3"
-                    Margin="{StaticResource Margin4}" />
+                    Margin="4,8" />
 
                 <Grid
                     x:Name="gridCustomServer"
@@ -151,23 +153,25 @@
                         Width="200"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left" />
-                    <StackPanel
+                    <u:Banner
                         Grid.Row="2"
                         Grid.Column="1"
                         Grid.ColumnSpan="2"
-                        Margin="{StaticResource Margin4}">
-                        <TextBlock
-                            Width="500"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TipPreSocksPort}"
-                            TextWrapping="Wrap" />
-                        <TextBlock
-                            Width="500"
-                            Margin="{StaticResource MarginLr8}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.CustomServerTips}"
-                            TextWrapping="Wrap" />
-                    </StackPanel>
+                        MaxWidth="520"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        CanClose="False"
+                        Classes="Bordered"
+                        Type="Information">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Text="{x:Static resx:ResUI.TipPreSocksPort}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Text="{x:Static resx:ResUI.CustomServerTips}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </u:Banner>
                 </Grid>
 
                 <Grid
@@ -190,16 +194,20 @@
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left" />
-                    <TextBlock
+                    <u:Banner
                         Grid.Row="1"
                         Grid.Column="1"
                         Grid.ColumnSpan="2"
-                        Width="500"
-                        VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.TbCustomOutboundTip}"
-                        TextWrapping="Wrap" />
+                        MaxWidth="520"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        CanClose="False"
+                        Classes="Bordered"
+                        Content="{x:Static resx:ResUI.TbCustomOutboundTip}"
+                        Type="Information" />
                 </Grid>
             </Grid>
+            </Border>
         </ScrollViewer>
     </DockPanel>
 </Window>

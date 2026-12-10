@@ -6,6 +6,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuSubSetting}"
     Width="700"
@@ -14,12 +15,13 @@
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <DockPanel Margin="{StaticResource Margin8}">
+    <DockPanel Margin="12,8,12,12">
         <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Center"
+            Margin="0,10,0,0"
+            HorizontalAlignment="Right"
             DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
+            Orientation="Horizontal"
+            Spacing="8">
             <Button
                 x:Name="btnSave"
                 MinWidth="100"
@@ -28,12 +30,12 @@
             <Button
                 x:Name="btnCancel"
                 MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
                 Content="{x:Static resx:ResUI.TbCancel}"
                 IsCancel="True" />
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
 
+            <Border Classes="settingsGroup">
             <StackPanel Grid.IsSharedSizeScope="True">
                 <Grid RowDefinitions="Auto,Auto,Auto">
                     <Grid.ColumnDefinitions>
@@ -156,8 +158,7 @@
                             Width="100"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
-                            DockPanel.Dock="Right"
-                            PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+                            DockPanel.Dock="Right" />
 
                         <TextBlock
                             Margin="{StaticResource Margin4}"
@@ -178,8 +179,7 @@
                         Grid.Row="5"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
-                        VerticalAlignment="Center"
-                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+                        VerticalAlignment="Center" />
 
                     <TextBlock
                         Grid.Row="6"
@@ -207,7 +207,6 @@
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
                         TextWrapping="Wrap" />
 
                     <TextBlock
@@ -223,8 +222,7 @@
                         Width="200"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        IsEditable="True"
-                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+                        IsEditable="True" />
 
                     <TextBlock
                         Grid.Row="9"
@@ -242,10 +240,12 @@
                             MinLines="4"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             TextWrapping="Wrap" />
-                        <TextBlock
+                        <u:Banner
                             Margin="{StaticResource Margin4}"
-                            Text="{x:Static resx:ResUI.SubRequestHeadersTips}"
-                            TextWrapping="Wrap" />
+                            CanClose="False"
+                            Classes="Bordered"
+                            Content="{x:Static resx:ResUI.SubRequestHeadersTips}"
+                            Type="Information" />
                     </StackPanel>
                 </Grid>
 
@@ -343,6 +343,7 @@
                         TextWrapping="Wrap" />
                 </Grid>
             </StackPanel>
+            </Border>
         </ScrollViewer>
     </DockPanel>
 </Window>

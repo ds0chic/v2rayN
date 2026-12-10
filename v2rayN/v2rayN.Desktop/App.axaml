@@ -20,6 +20,7 @@
     </Application.Resources>
     <Application.Styles>
         <semi:SemiTheme />
+        <semi:UrsaSemiTheme />
         <semi:AvaloniaEditSemiTheme />
         <StyleInclude Source="Assets/GlobalStyles.axaml" />
         <StyleInclude Source="Assets/ForkTheme.axaml" />

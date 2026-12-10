@@ -9,6 +9,7 @@
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="v2rayN"
     Width="1200"
@@ -23,11 +24,6 @@
     ShowInTaskbar="True"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <Window.Styles>
-        <Style Selector="GridSplitter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-    </Window.Styles>
     <dialogHost:DialogHost CloseOnClickAway="True" DisableOpeningAnimation="True">
         <DockPanel>
             <Grid
@@ -141,15 +137,24 @@
                         Height="30"
                         VerticalAlignment="Center" />
                 </StackPanel>
-                <Button
-                    x:Name="btnNewUpdate"
+                <u:Badge
                     Grid.Column="2"
-                    chrome:WindowDecorationProperties.ElementRole="User"
                     Margin="4,0"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
-                    Content="{x:Static resx:ResUI.menuNewUpdate}"
-                    IsVisible="False" />
+                    chrome:WindowDecorationProperties.ElementRole="User"
+                    Classes="Primary"
+                    CornerPosition="TopRight"
+                    Dot="True"
+                    IsVisible="{Binding #btnNewUpdate.IsVisible}">
+                    <Button
+                        x:Name="btnNewUpdate"
+                        chrome:WindowDecorationProperties.ElementRole="User"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Content="{x:Static resx:ResUI.menuNewUpdate}"
+                        IsVisible="False" />
+                </u:Badge>
                 <ContentControl
                     x:Name="conTheme"
                     chrome:WindowDecorationProperties.ElementRole="User"

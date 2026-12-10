@@ -1,4 +1,8 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:ae="using:AvaloniaEdit" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:ae="using:AvaloniaEdit"
+    xmlns:u="https://irihi.tech/ursa"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         Fork design system. Colors come from Semi tokens so the user-selected theme variant keeps working;
         shape, spacing and type scale are defined here. Components are used through classes:
@@ -42,6 +46,126 @@
                 <SolidColorBrush x:Key="ForkActiveRowSelected" Color="#473328" />
             </ResourceDictionary>
         </ResourceDictionary.ThemeDictionaries>
+        <ControlTheme x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BoxShadow" Value="{DynamicResource ForkShadowPanel}" />
+            <Setter Property="CornerRadius" Value="{StaticResource ForkRadius}" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="4" />
+        </ControlTheme>
+        <!-- Zero-layout-thrash Ursa NotificationCard theme: removes LayoutTransformControl & UI-thread ScaleY/500px ease-in so CdsMotion drives 144Hz GPU composition motion. -->
+        <ControlTheme x:Key="CdsUrsaNotificationCardTheme" TargetType="u:NotificationCard">
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="ClipToBounds" Value="False" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorBackground2}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText0}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource ForkRadius}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="u:NotificationCard">
+                    <Border
+                        Name="PART_MotionWrapper"
+                        Padding="16,4,16,12"
+                        Background="Transparent"
+                        ClipToBounds="False">
+                        <Border
+                            Name="PART_RootBorder"
+                            Width="320"
+                            Padding="14,10,10,10"
+                            ClipToBounds="False"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            BoxShadow="{DynamicResource ForkShadowPanel}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <PathIcon
+                                    Name="NotificationIcon"
+                                    Grid.Column="0"
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{TemplateBinding ShowIcon}" />
+                                <ContentControl
+                                    Name="PART_Content"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}">
+                                    <ContentControl.DataTemplates>
+                                        <DataTemplate x:DataType="u:INotification" DataType="u:INotification">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock
+                                                    FontWeight="SemiBold"
+                                                    IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                    Text="{Binding Title}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    Text="{Binding Content}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                        <DataTemplate x:DataType="x:String" DataType="x:String">
+                                            <TextBlock
+                                                Text="{Binding}"
+                                                TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ContentControl.DataTemplates>
+                                </ContentControl>
+                                <Button
+                                    Name="PART_CloseButton"
+                                    Grid.Column="2"
+                                    Width="22"
+                                    Height="22"
+                                    MinWidth="22"
+                                    MinHeight="22"
+                                    Margin="8,0,0,0"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    Classes="IconButton"
+                                    IsVisible="{TemplateBinding ShowClose}"
+                                    u:MessageCard.CloseOnClick="True">
+                                    <PathIcon
+                                        Width="10"
+                                        Height="10"
+                                        Data="{StaticResource SemiIconClose}"
+                                        Foreground="{DynamicResource SemiColorText2}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:information /template/ PathIcon#NotificationIcon">
+                <Setter Property="Foreground" Value="{DynamicResource ForkClay}" />
+                <Setter Property="Data" Value="{DynamicResource NotificationCardInformationIconPathData}" />
+            </Style>
+            <Style Selector="^:success /template/ PathIcon#NotificationIcon">
+                <Setter Property="Foreground" Value="{DynamicResource NotificationCardSuccessIconForeground}" />
+                <Setter Property="Data" Value="{DynamicResource NotificationCardSuccessIconPathData}" />
+            </Style>
+            <Style Selector="^:warning /template/ PathIcon#NotificationIcon">
+                <Setter Property="Foreground" Value="{DynamicResource NotificationCardWarningIconForeground}" />
+                <Setter Property="Data" Value="{DynamicResource NotificationCardWarningIconPathData}" />
+            </Style>
+            <Style Selector="^:error /template/ PathIcon#NotificationIcon">
+                <Setter Property="Foreground" Value="{DynamicResource NotificationCardErrorIconForeground}" />
+                <Setter Property="Data" Value="{DynamicResource NotificationCardErrorIconPathData}" />
+            </Style>
+            <Style Selector="^[IsClosing=True]">
+                <Style.Animations>
+                    <Animation Duration="0:0:0.22" FillMode="Forward">
+                        <KeyFrame Cue="100%">
+                            <Setter Property="IsClosed" Value="True" />
+                        </KeyFrame>
+                    </Animation>
+                </Style.Animations>
+            </Style>
+        </ControlTheme>
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -71,6 +195,18 @@
     </Style>
 
     <!-- Surfaces -->
+    <Style Selector="GridSplitter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Border.overlayCard">
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BoxShadow" Value="{DynamicResource ForkShadowPopover}" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -223,37 +359,95 @@
         User font size (top-right menu). ThemeSettingViewModel sets ForkUserFontSize / ForkUserRowHeight and puts the
         `userFont` class on every window; nothing is added to the application styles at runtime.
     -->
-    <Style Selector="Window.userFont Button, Window.userFont TextBox, Window.userFont TextBlock, Window.userFont SelectableTextBlock, Window.userFont Menu, Window.userFont ContextMenu, Window.userFont DataGridRow, Window.userFont ListBoxItem, Window.userFont HeaderedContentControl, Window.userFont ae|TextEditor">
+    <Style Selector=":is(Window).userFont Button, :is(Window).userFont TextBox, :is(Window).userFont TextBlock, :is(Window).userFont SelectableTextBlock, :is(Window).userFont Menu, :is(Window).userFont ContextMenu, :is(Window).userFont DataGridRow, :is(Window).userFont ListBoxItem, :is(Window).userFont HeaderedContentControl, :is(Window).userFont ae|TextEditor, :is(Window).userFont u|SelectionListItem, :is(Window).userFont u|UrsaGroupBox, :is(Window).userFont u|Banner, :is(Window).userFont u|ToolBar, :is(Window).userFont u|Divider, :is(Window).userFont u|NotificationCard">
         <Setter Property="TextElement.FontSize" Value="{DynamicResource ForkUserFontSize}" />
     </Style>
     <!-- The tray menu is a popup root, not a child of any Window, so the window class never reaches it. -->
     <Style Selector="MenuItem">
         <Setter Property="FontSize" Value="{DynamicResource ForkUserFontSize}" />
     </Style>
-    <Style Selector="Window.userFont DataGrid">
+    <Style Selector=":is(Window).userFont DataGrid">
         <Setter Property="RowHeight" Value="{DynamicResource ForkUserRowHeight}" />
     </Style>
-    <Style Selector="Window.userFont TextBlock.secondary, Window.userFont TextBlock.sectionTitle, Window.userFont Border.chip > TextBlock, Window.userFont DataGridColumnHeader">
+    <Style Selector=":is(Window).userFont TextBlock.secondary, :is(Window).userFont TextBlock.sectionTitle, :is(Window).userFont TextBlock.settingsGroupTitle, :is(Window).userFont Border.chip > TextBlock, :is(Window).userFont Border.coreBadge > TextBlock, :is(Window).userFont DataGridColumnHeader">
         <Setter Property="TextElement.FontSize" Value="{DynamicResource ForkUserSmallSize}" />
     </Style>
-    <Style Selector="Window.userFont TextBlock.title">
+    <Style Selector=":is(Window).userFont TextBlock.title">
         <Setter Property="TextElement.FontSize" Value="{DynamicResource ForkUserFontSize}" />
     </Style>
-    <Style Selector="Window.userFont Grid.settingRow">
+    <Style Selector=":is(Window).userFont Grid.settingRow">
         <Setter Property="MinHeight" Value="{DynamicResource ForkUserSettingRowHeight}" />
     </Style>
-    <Style Selector="Window.userFont Border.card">
+    <Style Selector=":is(Window).userFont Border.card">
         <Setter Property="Padding" Value="{DynamicResource ForkUserCardPadding}" />
         <Setter Property="Margin" Value="{DynamicResource ForkUserCardMargin}" />
     </Style>
-    <Style Selector="Window.userFont TextBlock.sectionTitle">
+    <Style Selector=":is(Window).userFont TextBlock.sectionTitle">
         <Setter Property="Margin" Value="{DynamicResource ForkUserSectionMargin}" />
     </Style>
 
-    <!-- Pages cross-fade briefly instead of snapping, so switching tabs never feels like a cut. -->
+    <!-- Shared settings group, hover hint dot (pinned at 10px after userFont), and core badge styles -->
+    <Style Selector="Border.settingsGroup">
+        <Setter Property="Padding" Value="16,8,16,12" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadius}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
+    </Style>
+    <Style Selector="TextBlock.settingsGroupTitle">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+        <Setter Property="Margin" Value="0,2,0,6" />
+    </Style>
+    <Style Selector="Border.infoDot">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorText3}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Help" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Easing="CubicEaseOut" Property="BorderBrush" Duration="0:0:0.14" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Border.infoDot:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+    </Style>
+    <Style Selector="Border.infoDot > TextBlock">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.settingsTip">
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.coreBadge">
+        <Setter Property="Background" Value="{DynamicResource SemiColorFill1}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="6,1" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.coreBadge > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+    </Style>
+
+    <!-- Pages cross-fade crisply instead of snapping, so switching tabs never feels sluggish. -->
     <Style Selector="TabControl">
         <Setter Property="PageTransition">
-            <CrossFade Duration="0:0:0.2" />
+            <CrossFade Duration="0:0:0.14" />
         </Setter>
     </Style>
 
@@ -309,11 +503,6 @@
     <Style Selector="TabItem, TreeViewItem, ToggleButton, SplitButton, DropDownButton, AutoCompleteBox, CalendarDatePicker, DatePicker, TimePicker, Calendar, CalendarItem, FlyoutPresenter, ScrollBar /template/ Thumb">
         <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusSm}" />
     </Style>
-    <Style Selector="ListBox.segmented ListBoxItem">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="12,0" />
-    </Style>
     <!-- Scrollbars: no arrow buttons, a slim quiet thumb. -->
     <Style Selector="ScrollBar /template/ RepeatButton">
         <Setter Property="IsVisible" Value="False" />
@@ -330,48 +519,38 @@
         <Setter Property="Background" Value="{DynamicResource SemiColorFill2}" />
         <Setter Property="Opacity" Value="0.8" />
     </Style>
-    <!-- Toasts: always fully opaque (pins out the stock fade) and no height collapse; the horizontal slide is set in App.Initialize. -->
-    <Style Selector="NotificationCard">
-        <Setter Property="Opacity" Value="1" />
-        <Setter Property="Transitions" Value="{x:Null}" />
-        <Style.Animations>
-            <Animation Duration="0:0:1" IterationCount="INFINITE">
-                <KeyFrame Cue="0%">
-                    <Setter Property="Opacity" Value="1" />
-                </KeyFrame>
-                <KeyFrame Cue="100%">
-                    <Setter Property="Opacity" Value="1" />
-                </KeyFrame>
-            </Animation>
-        </Style.Animations>
+    <!-- Bottom-right Ursa toasts: styled via CdsUrsaNotificationCardTheme and animated on the GPU compositor thread in CdsMotion. -->
+    <Style Selector="u|WindowNotificationManager, u|WindowNotificationManager /template/ ReversibleStackPanel#PART_Items">
+        <Setter Property="ClipToBounds" Value="False" />
     </Style>
-    <Style Selector="NotificationCard /template/ LayoutTransformControl, NotificationCard /template/ ContentControl">
-        <Setter Property="Transitions" Value="{x:Null}" />
+    <Style Selector="u|NotificationCard">
+        <Setter Property="Theme" Value="{StaticResource CdsUrsaNotificationCardTheme}" />
     </Style>
-    <!-- Group tabs (Semi radio-group list): the hover/selected block is drawn by the presenter, which ignores the item radius. -->
-    <Style Selector="ListBox.segmented">
+    <!-- Group tabs: Ursa SelectionList with GPU composition sliding pill indicator. -->
+    <Style Selector="u|SelectionList.segmented">
         <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="Indicator">
+            <Template>
+                <Border
+                    Background="{DynamicResource ForkThumb}"
+                    BoxShadow="{DynamicResource ForkShadowSm}"
+                    CornerRadius="999" />
+            </Template>
+        </Setter>
     </Style>
-    <Style Selector="Border.segTrack">
+    <Style Selector="u|SelectionList.segmented /template/ Border#border">
         <Setter Property="Background" Value="{DynamicResource ForkTrack}" />
         <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="Padding" Value="2" />
     </Style>
-    <Style Selector="Border.segThumb">
-        <Setter Property="Background" Value="{DynamicResource ForkThumb}" />
-        <Setter Property="BoxShadow" Value="{DynamicResource ForkShadowSm}" />
+    <Style Selector="u|SelectionList.segmented u|SelectionListItem">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="12,0" />
         <Setter Property="CornerRadius" Value="999" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="VerticalAlignment" Value="Top" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <ThicknessTransition Easing="{StaticResource CdsSpringSnappy}" Property="Margin" Duration="0:0:0.32" />
-                <DoubleTransition Easing="{StaticResource CdsSpringSnappy}" Property="Width" Duration="0:0:0.32" />
-            </Transitions>
-        </Setter>
     </Style>
     <Style Selector="TextBlock.logLabel">
         <Setter Property="FontSize" Value="10" />
@@ -379,18 +558,15 @@
         <Setter Property="LetterSpacing" Value="1.2" />
         <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
     </Style>
-    <Style Selector="ListBox.segmented.compact ListBoxItem">
+    <Style Selector="u|SelectionList.segmented.compact u|SelectionListItem">
         <Setter Property="Height" Value="26" />
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="FontSize" Value="11" />
     </Style>
-    <Style Selector="ListBox.segmented ListBoxItem:selected">
+    <Style Selector="u|SelectionList.segmented u|SelectionListItem:selected">
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
-    <Style Selector="ListBox.segmented ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.segmented ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.segmented ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="u|SelectionList.segmented u|SelectionListItem /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="CornerRadius" Value="999" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
@@ -400,8 +576,30 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="ListBox.segmented ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="u|SelectionList.segmented u|SelectionListItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SemiColorFill0}" />
+    </Style>
+    <!-- Ursa Banner, UrsaGroupBox, and ToolBar CDS alignment -->
+    <Style Selector="u|Banner">
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusMd}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="u|Banner /template/ Border#PART_Container">
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusMd}" />
+    </Style>
+    <Style Selector="u|UrsaGroupBox">
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadius}" />
+        <Setter Property="Background" Value="{DynamicResource SemiColorBackground1}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+    <Style Selector="u|ToolBar /template/ Border#PART_BackgroundBorder">
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusMd}" />
+    </Style>
+    <Style Selector="u|ToolBar Button">
+        <Setter Property="CornerRadius" Value="{StaticResource ForkRadiusSm}" />
     </Style>
     <Style Selector="MenuItem">
         <Setter Property="CornerRadius" Value="6" />
@@ -451,40 +649,22 @@
     <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="BoxShadow" Value="{DynamicResource ForkShadowFocus}" />
     </Style>
-    <!-- Popups fade in and rise 8 px (RenderTransform is not rendered by the popup host and keyframed RenderTransform crashes this build, so the template Border margin is animated). -->
-    <Style Selector="ContextMenu /template/ Border, MenuFlyoutPresenter /template/ Border">
-        <Style.Animations>
-            <Animation Duration="0:0:0.2" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
-                <KeyFrame Cue="0%">
-                    <Setter Property="Opacity" Value="0" />
-                    <Setter Property="Margin" Value="0,8,0,0" />
-                </KeyFrame>
-                <KeyFrame Cue="100%">
-                    <Setter Property="Opacity" Value="1" />
-                    <Setter Property="Margin" Value="0" />
-                </KeyFrame>
-            </Animation>
-        </Style.Animations>
-    </Style>
-    <!-- Submenus and drop-downs enter the same way every time they open (the :open / :dropdownopen state restarts it). -->
+    <!-- Popups and submenus animate on the GPU compositor thread (see CdsMotion.InitializeGpuMotion) to avoid per-frame Margin layout passes. -->
     <Style Selector="MenuItem:open /template/ Popup > Border">
         <Style.Animations>
-            <Animation Duration="0:0:0.2" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
+            <Animation Duration="0:0:0.15" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
                 <KeyFrame Cue="0%">
                     <Setter Property="Opacity" Value="0" />
-                    <Setter Property="Margin" Value="0,8,0,0" />
                 </KeyFrame>
                 <KeyFrame Cue="100%">
                     <Setter Property="Opacity" Value="1" />
-                    <Setter Property="Margin" Value="0" />
                 </KeyFrame>
             </Animation>
         </Style.Animations>
     </Style>
-    <!-- Drop-downs fade only: a margin change would resize the popup, and the upward ones are anchored at their bottom. -->
     <Style Selector="ComboBox:dropdownopen /template/ Popup > Border">
         <Style.Animations>
-            <Animation Duration="0:0:0.18" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
+            <Animation Duration="0:0:0.15" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
                 <KeyFrame Cue="0%">
                     <Setter Property="Opacity" Value="0" />
                 </KeyFrame>
@@ -552,20 +732,6 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="MaxWidth" Value="380" />
-    </Style>
-    <Style Selector="Border.emptyState[IsVisible=True]">
-        <Style.Animations>
-            <Animation Duration="0:0:0.42" Easing="{StaticResource CdsEaseEnter}" FillMode="Both">
-                <KeyFrame Cue="0%">
-                    <Setter Property="Opacity" Value="0" />
-                    <Setter Property="Padding" Value="24,36,24,12" />
-                </KeyFrame>
-                <KeyFrame Cue="100%">
-                    <Setter Property="Opacity" Value="1" />
-                    <Setter Property="Padding" Value="24" />
-                </KeyFrame>
-            </Animation>
-        </Style.Animations>
     </Style>
     <Style Selector="Border.emptyState > StackPanel">
         <Setter Property="Spacing" Value="6" />

@@ -115,4 +115,11 @@
     <SolidColorBrush x:Key="CheckBoxCheckedDisabledBorderBrush" Color="#80D97757" />
     <SolidColorBrush x:Key="RadioButtonCheckIconDisabledBackground" Color="#80D97757" />
     <SolidColorBrush x:Key="ToggleSwitchContainerCheckedDisabledBackground" Color="#80D97757" />
+    <SolidColorBrush x:Key="BorderCardBackground" Color="#FCFCFB" />
+    <SolidColorBrush x:Key="BorderCardBorderBrush" Color="#1A141414" />
+    <SolidColorBrush x:Key="SelectionListIndicatorBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="DividerBorderBrush" Color="#1A141414" />
+    <SolidColorBrush x:Key="ToolBarSeparatorForeground" Color="#1A141414" />
+    <SolidColorBrush x:Key="BannerInformationBackground" Color="#FBF3EF" />
+    <SolidColorBrush x:Key="BannerInformationBorderBrush" Color="#3AD97757" />
 </ResourceDictionary>

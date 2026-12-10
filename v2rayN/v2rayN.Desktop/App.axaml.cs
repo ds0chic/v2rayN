@@ -28,30 +28,8 @@ public partial class App : Application
                 }
             }
         });
-        // fork: the stock toast scales/rises in; replace it with a plain horizontal slide (local values beat every style).
-        Avalonia.Controls.Primitives.TemplatedControl.TemplateAppliedEvent.AddClassHandler<NotificationCard>((c, _) =>
-        {
-            var off = Avalonia.Media.Transformation.TransformOperations.Parse("translateX(520px)");
-            var on = Avalonia.Media.Transformation.TransformOperations.Parse("translateX(0px)");
-            c.Transitions = new Avalonia.Animation.Transitions
-            {
-                new Avalonia.Animation.TransformOperationsTransition
-                {
-                    Property = Visual.RenderTransformProperty,
-                    Duration = TimeSpan.FromMilliseconds(220),
-                    Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
-                },
-            };
-            c.RenderTransform = off;
-            c.Loaded += (_, _) => DispatcherTimer.RunOnce(() => c.RenderTransform = on, TimeSpan.FromMilliseconds(30));
-            c.GetObservable(NotificationCard.IsClosingProperty).Subscribe(closing =>
-            {
-                if (closing)
-                {
-                    c.RenderTransform = off;
-                }
-            });
-        });
+        // fork: off-UI-thread GPU compositor motion for Ursa bottom-right toasts, popups, overlays, and empty states.
+        CdsMotion.InitializeGpuMotion();
         Avalonia.Controls.Primitives.TemplatedControl.TemplateAppliedEvent.AddClassHandler<Window>((w, _) => CdsChrome.Attach(w));
         Control.LoadedEvent.AddClassHandler<DataGridColumnHeader>((header, _) =>
         {
@@ -80,6 +58,7 @@ public partial class App : Application
             {
                 AppManager.Instance.InitComponents();
                 StartupTiming.Mark("InitComponents");
+                SyncUrsaLocaleResources();
                 DataContext = StatusBarViewModel.Instance;
                 if (TrayIcon.GetIcons(this)?.FirstOrDefault()?.Menu is { } trayMenu)
                 {
@@ -107,6 +86,20 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    public static void SyncUrsaLocaleResources()
+    {
+        if (Current is not { } app)
+        {
+            return;
+        }
+
+        Ursa.Themes.Semi.UrsaSemiTheme.OverrideLocaleResources(app, System.Globalization.CultureInfo.CurrentUICulture);
+        app.Resources["STRING_MENU_DIALOG_OK"] = ResUI.TbConfirm;
+        app.Resources["STRING_MENU_DIALOG_CANCEL"] = ResUI.TbCancel;
+        app.Resources["STRING_MENU_DIALOG_YES"] = ResUI.TbConfirm;
+        app.Resources["STRING_MENU_DIALOG_NO"] = ResUI.TbCancel;
     }
 
     #region MacOS Activation

@@ -8,6 +8,7 @@
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuSubSetting}"
     Width="900"
@@ -21,15 +22,46 @@
         CloseOnClickAway="True"
         DisableOpeningAnimation="True"
         Identifier="dialogHostSub">
-        <DockPanel Margin="{StaticResource Margin8}">
-            <Menu Margin="{StaticResource Margin4}" DockPanel.Dock="Top">
-                <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
-                <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
-                <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
-                <MenuItem x:Name="menuSubShare" Header="{x:Static resx:ResUI.menuSubShare}" />
-                <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuClose}" />
-            </Menu>
+        <DockPanel Margin="12,8,12,12">
+            <u:ToolBar Margin="0,0,0,8" DockPanel.Dock="Top">
+                <Button x:Name="menuSubAdd">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource SemiIconPlus}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.menuSubAdd}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="menuSubEdit">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource SemiIconEdit}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.menuSubEdit}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="menuSubDelete">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource SemiIconDelete}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.menuSubDelete}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="menuSubShare">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource SemiIconLink}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.menuSubShare}" />
+                    </StackPanel>
+                </Button>
+                <u:ToolBarSeparator />
+                <Button x:Name="menuClose">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource SemiIconClose}" />
+                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.menuClose}" />
+                    </StackPanel>
+                </Button>
+            </u:ToolBar>
 
+            <Border
+                Margin="0"
+                Padding="8,4,8,8"
+                Classes="card"
+                ClipToBounds="True">
             <Grid>
             <DataGrid
                 x:Name="lstSubscription"
@@ -109,6 +141,7 @@
                     </StackPanel>
                 </Border>
             </Grid>
+            </Border>
         </DockPanel>
     </dialogHost:DialogHost>
 </Window>

@@ -23,4 +23,7 @@
     <CornerRadius x:Key="DataGridRowCornerRadius">6</CornerRadius>
     <!-- Semi dropdown popup border reads this token in its template; same reason as the data grid row token. -->
     <CornerRadius x:Key="ComboBoxPopupBoxCornerRadius">10</CornerRadius>
+    <!-- Ursa & Semi card radius tokens (open-claude-ui 12 / 8 / 6 / 999 scale). -->
+    <CornerRadius x:Key="RadiusCardCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="BannerCornerRadius">8</CornerRadius>
 </ResourceDictionary>

@@ -6,6 +6,7 @@
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:u="https://irihi.tech/ursa"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuRoutingRuleDetailsSetting}"
     Width="900"
@@ -15,7 +16,7 @@
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <DockPanel>
+    <DockPanel Margin="12,8,12,12">
         <Grid
             Margin="{StaticResource Margin4}"
             ColumnDefinitions="Auto,Auto,*"
@@ -193,74 +194,69 @@
                 TextWrapping="Wrap" />
         </Grid>
 
-        <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Right"
-            DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
-            <StackPanel
-                Width="600"
-                HorizontalAlignment="Center"
+        <Grid
+            Margin="4,10,4,0"
+            ColumnDefinitions="*,Auto"
+            DockPanel.Dock="Bottom">
+            <CheckBox
+                x:Name="chkAutoSort"
+                Grid.Column="0"
                 VerticalAlignment="Center">
-                <CheckBox x:Name="chkAutoSort">
-                    <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
-                </CheckBox>
+                <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
+            </CheckBox>
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    x:Name="btnSave"
+                    MinWidth="100"
+                    Content="{x:Static resx:ResUI.TbConfirm}"
+                    IsDefault="True" />
+                <Button
+                    x:Name="btnCancel"
+                    MinWidth="100"
+                    Content="{x:Static resx:ResUI.TbCancel}"
+                    IsCancel="True" />
             </StackPanel>
-            <Button
-                x:Name="btnSave"
-                MinWidth="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
-                IsDefault="True" />
-            <Button
-                x:Name="btnCancel"
-                MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
-                IsCancel="True" />
-        </StackPanel>
+        </Grid>
 
         <Grid Margin="{StaticResource Margin4}" ColumnDefinitions="1*,10,1*,10,1*">
-            <HeaderedContentControl
+            <u:UrsaGroupBox
                 Grid.Column="0"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleDomain}">
                 <TextBox
                     Name="txtDomain"
                     VerticalAlignment="Stretch"
                     AcceptsReturn="True"
+                    BorderThickness="0"
                     Classes="TextArea"
                     TextWrapping="Wrap" />
-            </HeaderedContentControl>
+            </u:UrsaGroupBox>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
-            <HeaderedContentControl
+            <u:UrsaGroupBox
                 Grid.Column="2"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleIP}">
                 <TextBox
                     Name="txtIP"
                     VerticalAlignment="Stretch"
                     AcceptsReturn="True"
+                    BorderThickness="0"
                     Classes="TextArea"
                     TextWrapping="Wrap" />
-            </HeaderedContentControl>
+            </u:UrsaGroupBox>
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" />
-            <HeaderedContentControl
+            <u:UrsaGroupBox
                 Grid.Column="4"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleProcess}">
                 <TextBox
                     Name="txtProcess"
                     VerticalAlignment="Stretch"
                     AcceptsReturn="True"
+                    BorderThickness="0"
                     Classes="TextArea"
                     TextWrapping="Wrap" />
-            </HeaderedContentControl>
+            </u:UrsaGroupBox>
         </Grid>
     </DockPanel>
 </Window>

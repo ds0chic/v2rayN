@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:common="clr-namespace:v2rayN.Desktop.Common"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:u="https://irihi.tech/ursa"
     mc:Ignorable="d">
     <UserControl.Styles>
         <Style Selector="TextBlock.lanStatusOk">
@@ -61,7 +62,7 @@
                 IsVisible="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 TextWrapping="Wrap" />
 
-            <Border Classes="divider" Margin="0,6" />
+            <u:Divider Margin="0,6" />
 
             <TextBlock
                 x:Name="txtLanAddressHint"
@@ -118,7 +119,7 @@
             </StackPanel>
 
             <StackPanel x:Name="pnlFirewall">
-                <Border Classes="divider" Margin="0,6" />
+                <u:Divider Margin="0,6" />
                 <Grid Margin="0,2" ColumnDefinitions="Auto,Auto,Auto,*" MinHeight="40">
                     <TextBlock
                         Margin="0,0,16,0"

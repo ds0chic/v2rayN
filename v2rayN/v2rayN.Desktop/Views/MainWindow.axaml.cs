@@ -14,7 +14,8 @@ namespace v2rayN.Desktop.Views;
 public partial class MainWindow : WindowBase<MainWindowViewModel>
 {
     private static Config _config;
-    private readonly WindowNotificationManager? _manager;
+    private readonly Ursa.Controls.WindowNotificationManager? _manager;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window, Ursa.Controls.WindowNotificationManager> _dialogManagers = new();
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
     private bool _blCloseByUser = false;
@@ -66,7 +67,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
         _config = ConfigTextHandler.Config;
         SetTitleIcon(_config.SystemProxyItem.SysProxyType);
-        _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.BottomRight, Margin = new Thickness(0, 0, 0, 56) };
+        _manager = new Ursa.Controls.WindowNotificationManager(TopLevel.GetTopLevel(this))
+        {
+            MaxItems = 3,
+            Position = NotificationPosition.BottomRight,
+            Margin = new Thickness(0, 0, 0, 50),
+        };
 
         KeyDown += MainWindow_KeyDown;
         menuRebootAsAdmin.IsVisible = Utils.IsWindows() && !Utils.IsAdministrator();
@@ -315,10 +321,39 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
     }
 
-    // Toasts sit bottom-right above the status bar and disappear on their own.
-    private void ShowToast(string content, NotificationType type)
+    // Toasts sit bottom-right above the status bar (or on the active visible modal dialog) and disappear on their own.
+    internal void ShowToast(string content, NotificationType type)
     {
-        _manager?.Show(new Avalonia.Controls.Notifications.Notification(null, content, type, TimeSpan.FromSeconds(3)));
+        Window? target = null;
+        try
+        {
+            target = WindowDialog.TryGetOwnerWindow();
+        }
+        catch
+        {
+            target = IsVisible ? this : null;
+        }
+
+        if (target is not { IsVisible: true })
+        {
+            return;
+        }
+
+        var manager = ReferenceEquals(target, this)
+            ? _manager
+            : _dialogManagers.GetValue(target, static w => new Ursa.Controls.WindowNotificationManager(TopLevel.GetTopLevel(w))
+            {
+                MaxItems = 3,
+                Position = NotificationPosition.BottomRight,
+                Margin = new Thickness(0, 0, 0, 10),
+            });
+
+        manager?.Show(
+            content,
+            type,
+            TimeSpan.FromSeconds(3.2),
+            showIcon: true,
+            showClose: true);
     }
 
     private async void MenuSettingsSetUWP_Click(object? sender, RoutedEventArgs e)
@@ -568,12 +603,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     {
         if (_config.UiItem.MainGirdHeight1 > 0 && _config.UiItem.MainGirdHeight2 > 0)
         {
-            if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
+            if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal && gridMain.ColumnDefinitions.Count >= 3)
             {
                 gridMain.ColumnDefinitions[0].Width = new GridLength(_config.UiItem.MainGirdHeight1, GridUnitType.Star);
                 gridMain.ColumnDefinitions[2].Width = new GridLength(_config.UiItem.MainGirdHeight2, GridUnitType.Star);
             }
-            else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical)
+            else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical && gridMain.RowDefinitions.Count >= 3)
             {
                 gridMain.RowDefinitions[0].Height = new GridLength(_config.UiItem.MainGirdHeight1, GridUnitType.Star);
                 gridMain.RowDefinitions[2].Height = new GridLength(_config.UiItem.MainGirdHeight2, GridUnitType.Star);

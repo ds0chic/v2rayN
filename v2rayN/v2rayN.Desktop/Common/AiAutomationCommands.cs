@@ -102,6 +102,8 @@ internal static class AiAutomationCommands
             "key" => KeyPress(tokens),
             "open" => OpenPopup(tokens),
             "iconmode" => IconMode(tokens),
+            "clashui" => ClashUi(tokens),
+            "toast" => Toast(tokens),
             "quit" => Quit(),
             _ => Error($"unknown command: {cmd}"),
         };
@@ -179,18 +181,24 @@ internal static class AiAutomationCommands
             return null;
         }
 
-        var dpi = new Vector(96 * scale, 96 * scale);
-        var bitmap = new RenderTargetBitmap(new PixelSize((int)Math.Round(widthDip * scale), (int)Math.Round(heightDip * scale)), dpi);
+        var dpi = new Vector(96, 96);
+        var bitmap = new RenderTargetBitmap(new PixelSize((int)Math.Round(widthDip), (int)Math.Round(heightDip)), dpi);
         bitmap.Render(window);
 
         var origin = window.PointToScreen(new Point(0, 0));
+        var flyoutTopLevels = window.GetSelfAndVisualDescendants().OfType<Button>()
+            .Select(b => (b.Flyout as Flyout)?.Content as Control)
+            .OfType<Control>()
+            .Where(c => c.IsEffectivelyVisible)
+            .Select(TopLevel.GetTopLevel);
         var hosts = window.GetSelfAndVisualDescendants().OfType<Popup>()
             .Concat(window.GetLogicalDescendants().OfType<Popup>())
             .Distinct()
             .Where(p => p.IsOpen && p.Child is not null)
             .Select(p => TopLevel.GetTopLevel(p.Child))
+            .Concat(flyoutTopLevels)
             .OfType<TopLevel>()
-            .Where(t => !ReferenceEquals(t, window))
+            .Where(t => !ReferenceEquals(t, window) && t.IsVisible)
             .Distinct()
             .ToList();
         if (hosts.Count == 0)
@@ -208,7 +216,7 @@ internal static class AiAutomationCommands
                     continue;
                 }
 
-                using var layer = new RenderTargetBitmap(new PixelSize((int)Math.Round(size.Width * scale), (int)Math.Round(size.Height * scale)), dpi);
+                using var layer = new RenderTargetBitmap(new PixelSize((int)Math.Round(size.Width), (int)Math.Round(size.Height)), dpi);
                 layer.Render(host);
                 var at = host.PointToScreen(new Point(0, 0));
                 var x = (at.X - origin.X) / scale;
@@ -317,6 +325,15 @@ internal static class AiAutomationCommands
             case ComboBoxItem comboItem:
                 comboItem.IsSelected = true;
                 break;
+            case Ursa.Controls.SelectionListItem selectionItem:
+                selectionItem.IsSelected = true;
+                break;
+            case TabStripItem tabStripItem:
+                tabStripItem.IsSelected = true;
+                break;
+            case ListBoxItem listBoxItem:
+                listBoxItem.IsSelected = true;
+                break;
             default:
                 return Error($"click not supported for {control.GetType().Name}: {name}");
         }
@@ -381,13 +398,20 @@ internal static class AiAutomationCommands
 
                 tabControl.SelectedIndex = tabIndex;
                 break;
-            case ListBox listBox:
-                if (!int.TryParse(value, out var listIndex) || listIndex < 0 || listIndex >= listBox.ItemCount)
+            case SelectingItemsControl selecting:
+                if (int.TryParse(value, out var listIndex) && listIndex >= 0 && listIndex < selecting.ItemCount)
                 {
-                    return Error($"value for a ListBox must be an item index 0-{listBox.ItemCount - 1}");
+                    selecting.SelectedIndex = listIndex;
+                }
+                else if (TrySelectByTextOrIndex(selecting.Items, value, out var matchedIndex))
+                {
+                    selecting.SelectedIndex = matchedIndex;
+                }
+                else
+                {
+                    return Error($"value for {selecting.GetType().Name} must match an item text or index 0-{selecting.ItemCount - 1}");
                 }
 
-                listBox.SelectedIndex = listIndex;
                 break;
             default:
                 return Error($"set not supported for {control.GetType().Name}: {name}");
@@ -445,6 +469,17 @@ internal static class AiAutomationCommands
             case ComboBox combo:
                 combo.IsDropDownOpen = open;
                 break;
+            case Button { Flyout: { } flyout } btn:
+                if (open)
+                {
+                    flyout.ShowAt(btn);
+                }
+                else
+                {
+                    flyout.Hide();
+                }
+
+                break;
             default:
                 if (control.ContextMenu is not { } menu)
                 {
@@ -481,6 +516,52 @@ internal static class AiAutomationCommands
 
         main.SetTitleIcon((ESysProxyType)mode);
         return Ok(new JsonObject { ["mode"] = ((ESysProxyType)mode).ToString() });
+    }
+
+    // clashui <on|off>: toggles ShowClashUI on MainWindowViewModel so Clash tabs can be inspected without a live tunnel.
+    private static JsonObject ClashUi(List<string> tokens)
+    {
+        if (tokens.Count != 2 || !TryParseBool(tokens[1], out var show))
+        {
+            return Error("usage: clashui <on|off>");
+        }
+
+        if (Lifetime()?.MainWindow is not v2rayN.Desktop.Views.MainWindow { ViewModel: { } vm })
+        {
+            return Error("main window not found");
+        }
+
+        vm.ShowClashUI = show;
+        return Ok(new JsonObject { ["showClashUI"] = show });
+    }
+
+    // toast <message> [info|success|warning|error]: triggers a bottom-right Ursa toast notification for UI verification.
+    private static JsonObject Toast(List<string> tokens)
+    {
+        if (tokens.Count < 2)
+        {
+            return Error("usage: toast <message> [info|success|warning|error]");
+        }
+
+        if (Lifetime()?.MainWindow is not v2rayN.Desktop.Views.MainWindow main)
+        {
+            return Error("main window not found");
+        }
+
+        var type = Avalonia.Controls.Notifications.NotificationType.Information;
+        if (tokens.Count >= 3)
+        {
+            type = tokens[2].ToLowerInvariant() switch
+            {
+                "success" => Avalonia.Controls.Notifications.NotificationType.Success,
+                "warning" or "warn" => Avalonia.Controls.Notifications.NotificationType.Warning,
+                "error" => Avalonia.Controls.Notifications.NotificationType.Error,
+                _ => Avalonia.Controls.Notifications.NotificationType.Information,
+            };
+        }
+
+        main.ShowToast(tokens[1], type);
+        return Ok(new JsonObject { ["message"] = tokens[1], ["type"] = type.ToString() });
     }
 
     private static JsonObject Text(List<string> tokens)
@@ -610,8 +691,8 @@ internal static class AiAutomationCommands
             return Error("usage: close <window title text> (the main window cannot be closed)");
         }
 
-        var target = lifetime.Windows.FirstOrDefault(w => !ReferenceEquals(w, lifetime.MainWindow)
-                                                          && (w.Title ?? string.Empty).Contains(title, StringComparison.OrdinalIgnoreCase));
+        var target = lifetime.Windows.LastOrDefault(w => !ReferenceEquals(w, lifetime.MainWindow)
+                                                         && (w.Title ?? string.Empty).Contains(title, StringComparison.OrdinalIgnoreCase));
         if (target is null)
         {
             return Error("window not found (the main window cannot be closed)");
@@ -903,6 +984,13 @@ internal static class AiAutomationCommands
                 node["selectedIndex"] = tabControl.SelectedIndex;
                 node["text"] = MaskIfNeeded(DisplayText(tabControl.SelectedItem), masked);
                 break;
+            case MenuItem menuItem:
+                node["text"] = MaskIfNeeded(DisplayText(menuItem.Header), masked);
+                break;
+            case SelectingItemsControl selecting:
+                node["selectedIndex"] = selecting.SelectedIndex;
+                node["text"] = MaskIfNeeded(DisplayText(selecting.SelectedItem), masked);
+                break;
             case Expander expander:
                 node["expanded"] = expander.IsExpanded;
                 node["text"] = MaskIfNeeded(DisplayText(expander.Header, deep: true), masked);
@@ -915,8 +1003,13 @@ internal static class AiAutomationCommands
                 node["selected"] = comboItem.IsSelected;
                 node["text"] = MaskIfNeeded(DisplayText(comboItem.Content), masked);
                 break;
-            case MenuItem menuItem:
-                node["text"] = MaskIfNeeded(DisplayText(menuItem.Header), masked);
+            case Ursa.Controls.SelectionListItem selectionItem:
+                node["selected"] = selectionItem.IsSelected;
+                node["text"] = MaskIfNeeded(DisplayText(selectionItem.Content), masked);
+                break;
+            case TabStripItem tabStripItem:
+                node["selected"] = tabStripItem.IsSelected;
+                node["text"] = MaskIfNeeded(DisplayText(tabStripItem.Content), masked);
                 break;
             case ContentControl contentControl:
                 // Button content may be a panel of icon + text; other containers are not joined to avoid repeating subtrees.
@@ -946,6 +1039,12 @@ internal static class AiAutomationCommands
                 return null;
             case string s:
                 return s;
+            case int i:
+                return i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            case v2rayN.Desktop.Views.ThemeOption themeOpt:
+                return themeOpt.Value;
+            case SubItem sub:
+                return sub.Remarks;
             case TextBlock tb:
                 return tb.Text;
             case ComboBoxItem cbi:
@@ -1039,7 +1138,9 @@ internal static class AiAutomationCommands
             return lifetime.MainWindow;
         }
 
-        return lifetime.Windows.FirstOrDefault(w => (w.Title ?? string.Empty).Contains(titleFilter, StringComparison.OrdinalIgnoreCase));
+        return lifetime.Windows.LastOrDefault(w => !ReferenceEquals(w, lifetime.MainWindow)
+                                                   && (w.Title ?? string.Empty).Contains(titleFilter, StringComparison.OrdinalIgnoreCase))
+               ?? lifetime.Windows.LastOrDefault(w => (w.Title ?? string.Empty).Contains(titleFilter, StringComparison.OrdinalIgnoreCase));
     }
 
     // Searches all windows (main window first) through the logical tree plus item/content children.
@@ -1052,12 +1153,13 @@ internal static class AiAutomationCommands
         }
 
         var roots = new List<Window>();
+        roots.AddRange(lifetime.Windows.Where(w => !ReferenceEquals(w, lifetime.MainWindow) && w.IsVisible).Reverse());
         if (lifetime.MainWindow is { } main)
         {
             roots.Add(main);
         }
 
-        roots.AddRange(lifetime.Windows.Where(w => !ReferenceEquals(w, lifetime.MainWindow)));
+        roots.AddRange(lifetime.Windows.Where(w => !ReferenceEquals(w, lifetime.MainWindow) && !w.IsVisible));
 
         foreach (var root in roots)
         {
