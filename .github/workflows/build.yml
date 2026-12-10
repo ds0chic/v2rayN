@@ -86,10 +86,34 @@ jobs:
 
     - name: Install dependencies cross-arch
       shell: bash
-      if: inputs.target == 'linux' && inputs.isAot && matrix.arch == 'arm64'
+      if: inputs.target == 'linux' && matrix.arch == 'arm64'
       run: |
         sudo apt-get update
         sudo apt-get install -y lld llvm binutils-aarch64-linux-gnu gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross
+        echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+
+    - name: Setup Rust
+      if: inputs.project == './v2rayN.Desktop/v2rayN.Desktop.csproj'
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Build v2rayn_fast native accelerator
+      if: inputs.project == './v2rayN.Desktop/v2rayN.Desktop.csproj'
+      shell: bash
+      working-directory: ./v2rayN
+      run: |
+        case "$RID" in
+          win-x64)     RUST_TARGET="x86_64-pc-windows-msvc" ;;
+          win-arm64)   RUST_TARGET="aarch64-pc-windows-msvc" ;;
+          linux-x64)   RUST_TARGET="x86_64-unknown-linux-gnu" ;;
+          linux-arm64) RUST_TARGET="aarch64-unknown-linux-gnu" ;;
+          osx-x64)     RUST_TARGET="x86_64-apple-darwin" ;;
+          osx-arm64)   RUST_TARGET="aarch64-apple-darwin" ;;
+          *)           RUST_TARGET="" ;;
+        esac
+        if [ -n "$RUST_TARGET" ]; then
+          rustup target add "$RUST_TARGET"
+          cargo build --manifest-path ./v2rayn_fast/Cargo.toml --release --target "$RUST_TARGET"
+        fi
 
     - name: Set AOT Environment Variable
       shell: bash

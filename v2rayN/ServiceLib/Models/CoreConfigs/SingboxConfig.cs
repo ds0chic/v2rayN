@@ -100,6 +100,38 @@ public class Rule4Sbox
     public string? tag { get; set; }
     public bool? race { get; set; }
     public bool? speculative { get; set; }
+
+    public Rule4Sbox Clone()
+    {
+        var copy = (Rule4Sbox)MemberwiseClone();
+        if (inbound is not null) copy.inbound = [.. inbound];
+        if (protocol is not null) copy.protocol = [.. protocol];
+        if (network is not null) copy.network = [.. network];
+        if (port is not null) copy.port = [.. port];
+        if (port_range is not null) copy.port_range = [.. port_range];
+        if (geosite is not null) copy.geosite = [.. geosite];
+        if (domain is not null) copy.domain = [.. domain];
+        if (domain_suffix is not null) copy.domain_suffix = [.. domain_suffix];
+        if (domain_keyword is not null) copy.domain_keyword = [.. domain_keyword];
+        if (domain_regex is not null) copy.domain_regex = [.. domain_regex];
+        if (geoip is not null) copy.geoip = [.. geoip];
+        if (ip_cidr is not null) copy.ip_cidr = [.. ip_cidr];
+        if (source_ip_cidr is not null) copy.source_ip_cidr = [.. source_ip_cidr];
+        if (process_name is not null) copy.process_name = [.. process_name];
+        if (process_path is not null) copy.process_path = [.. process_path];
+        if (rule_set is not null) copy.rule_set = [.. rule_set];
+        if (rules is not null) copy.rules = rules.ConvertAll(static r => r.Clone());
+        if (sniffer is not null) copy.sniffer = [.. sniffer];
+        if (query_type is not null) copy.query_type = [.. query_type];
+        if (answer is not null) copy.answer = [.. answer];
+        if (ns is not null) copy.ns = [.. ns];
+        if (extra is not null) copy.extra = [.. extra];
+        if (source_port_range is not null) copy.source_port_range = [.. source_port_range];
+        if (network_type is not null) copy.network_type = [.. network_type];
+        if (wifi_ssid is not null) copy.wifi_ssid = [.. wifi_ssid];
+        if (wifi_bssid is not null) copy.wifi_bssid = [.. wifi_bssid];
+        return copy;
+    }
 }
 
 public class Inbound4Sbox

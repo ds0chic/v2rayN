@@ -46,7 +46,7 @@ public partial class CoreConfigV2rayService
                     {
                         _coreConfig.routing.domainStrategy = routing.DomainStrategy;
                     }
-                    var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet);
+                    var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
                     foreach (var item in rules)
                     {
                         if (!item.Enabled)
@@ -59,13 +59,12 @@ public partial class CoreConfigV2rayService
                             continue;
                         }
 
-                        var item2 = JsonUtils.Deserialize<RulesItem4Ray>(JsonUtils.Serialize(item));
-                        GenRoutingUserRule(item2);
+                        GenRoutingUserRule(item);
                     }
                 }
                 var balancerTagList = _coreConfig.routing.balancers
                     ?.Select(p => p.tag)
-                    .ToList() ?? [];
+                    .ToHashSet() ?? [];
                 if (balancerTagList.Count > 0)
                 {
                     foreach (var rulesItem in _coreConfig.routing.rules.Where(r => balancerTagList.Contains(r.outboundTag + Global.BalancerTagSuffix)))
@@ -82,92 +81,74 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private void GenRoutingUserRule(RulesItem4Ray? userRule)
+    private void GenRoutingUserRule(RulesItem? item)
     {
         try
         {
-            if (userRule == null)
+            if (item == null)
             {
                 return;
             }
-            userRule.outboundTag = GenRoutingUserRuleOutbound(userRule.outboundTag ?? Global.ProxyTag);
+            var outboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
+            var port = item.Port.IsNullOrEmpty() ? null : item.Port;
+            var network = item.Network.IsNullOrEmpty() ? null : item.Network;
+            var protocol = item.Protocol is { Count: > 0 } ? item.Protocol : null;
+            var inboundTag = item.InboundTag is { Count: > 0 } ? item.InboundTag : null;
 
-            if (userRule.port.IsNullOrEmpty())
+            RulesItem4Ray CreateBaseRule() => new()
             {
-                userRule.port = null;
-            }
-            if (userRule.network.IsNullOrEmpty())
-            {
-                userRule.network = null;
-            }
-            if (userRule.domain?.Count == 0)
-            {
-                userRule.domain = null;
-            }
-            if (userRule.ip?.Count == 0)
-            {
-                userRule.ip = null;
-            }
-            if (userRule.protocol?.Count == 0)
-            {
-                userRule.protocol = null;
-            }
-            if (userRule.inboundTag?.Count == 0)
-            {
-                userRule.inboundTag = null;
-            }
-            if (userRule.process?.Count == 0)
-            {
-                userRule.process = null;
-            }
+                type = "field",
+                outboundTag = outboundTag,
+                port = port,
+                network = network,
+                protocol = protocol is not null ? [.. protocol] : null,
+                inboundTag = inboundTag is not null ? [.. inboundTag] : null,
+            };
 
             var hasDomainIp = false;
-            if (userRule.domain?.Count > 0)
+            if (item.Domain is { Count: > 0 })
             {
-                var it = JsonUtils.DeepCopy(userRule);
-                it.ip = null;
-                it.process = null;
-                it.type = "field";
-                for (var k = it.domain.Count - 1; k >= 0; k--)
+                var domains = new List<string>(item.Domain.Count);
+                foreach (var d in item.Domain)
                 {
-                    if (it.domain[k].StartsWith('#'))
+                    if (d.StartsWith('#'))
                     {
-                        it.domain.RemoveAt(k);
+                        continue;
                     }
-                    it.domain[k] = it.domain[k].Replace(Global.RoutingRuleComma, ",");
+                    domains.Add(d.Contains(Global.RoutingRuleComma, StringComparison.Ordinal)
+                        ? d.Replace(Global.RoutingRuleComma, ",")
+                        : d);
                 }
+                if (domains.Count > 0)
+                {
+                    var it = CreateBaseRule();
+                    it.domain = domains;
+                    _coreConfig.routing.rules.Add(it);
+                }
+                hasDomainIp = true;
+            }
+            if (item.Ip is { Count: > 0 })
+            {
+                var it = CreateBaseRule();
+                it.ip = [.. item.Ip];
                 _coreConfig.routing.rules.Add(it);
                 hasDomainIp = true;
             }
-            if (userRule.ip?.Count > 0)
+            if (item.Process is { Count: > 0 })
             {
-                var it = JsonUtils.DeepCopy(userRule);
-                it.domain = null;
-                it.process = null;
-                it.type = "field";
-                _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
-            }
-            if (userRule.process?.Count > 0)
-            {
-                var it = JsonUtils.DeepCopy(userRule);
-                it.domain = null;
-                it.ip = null;
-                it.type = "field";
+                var it = CreateBaseRule();
+                it.process = [.. item.Process];
                 _coreConfig.routing.rules.Add(it);
                 hasDomainIp = true;
             }
             if (!hasDomainIp)
             {
-                if (userRule.port.IsNotEmpty()
-                    || userRule.protocol?.Count > 0
-                    || userRule.inboundTag?.Count > 0
-                    || userRule.network != null
-                    )
+                if (port.IsNotEmpty()
+                    || protocol is { Count: > 0 }
+                    || inboundTag is { Count: > 0 }
+                    || network != null)
                 {
-                    var it = JsonUtils.DeepCopy(userRule);
-                    it.type = "field";
-                    _coreConfig.routing.rules.Add(it);
+                    _coreConfig.routing.rules.Add(CreateBaseRule());
                 }
             }
         }

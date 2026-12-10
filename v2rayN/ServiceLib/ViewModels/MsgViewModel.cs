@@ -124,7 +124,14 @@ public partial class MsgViewModel : MyReactiveObject
     {
         try
         {
-            regex = new Regex(filter, RegexOptions.None, TimeSpan.FromSeconds(2));
+            try
+            {
+                regex = new Regex(filter, RegexOptions.NonBacktracking, TimeSpan.FromSeconds(2));
+            }
+            catch (NotSupportedException)
+            {
+                regex = new Regex(filter, RegexOptions.Compiled, TimeSpan.FromSeconds(2));
+            }
             error = string.Empty;
             return true;
         }

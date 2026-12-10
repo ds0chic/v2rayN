@@ -64,6 +64,26 @@
 		<Copy SourceFiles="bundled\EnableLoopback.exe" DestinationFolder="$(PublishDir)bin" />
 	</Target>
 
+	<!-- fork: copy RID-matched v2rayn_fast native sidecar next to v2rayN.Desktop single-file binary (never in WebAPI) -->
+	<Target Name="ForkCopyV2rayNFastNative" AfterTargets="Publish">
+		<PropertyGroup>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'win-x64'">x86_64-pc-windows-msvc</_V2rayNFastRustTarget>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</_V2rayNFastRustTarget>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'linux-x64'">x86_64-unknown-linux-gnu</_V2rayNFastRustTarget>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">aarch64-unknown-linux-gnu</_V2rayNFastRustTarget>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64-apple-darwin</_V2rayNFastRustTarget>
+			<_V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">aarch64-apple-darwin</_V2rayNFastRustTarget>
+			<_V2rayNFastFile Condition="$(RuntimeIdentifier.StartsWith('win'))">v2rayn_fast.dll</_V2rayNFastFile>
+			<_V2rayNFastFile Condition="$(RuntimeIdentifier.StartsWith('linux'))">libv2rayn_fast.so</_V2rayNFastFile>
+			<_V2rayNFastFile Condition="$(RuntimeIdentifier.StartsWith('osx'))">libv2rayn_fast.dylib</_V2rayNFastFile>
+			<_V2rayNFastSource Condition="'$(_V2rayNFastRustTarget)' != '' And '$(_V2rayNFastFile)' != ''">..\v2rayn_fast\target\$(_V2rayNFastRustTarget)\release\$(_V2rayNFastFile)</_V2rayNFastSource>
+			<_V2rayNFastSource Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">..\v2rayn_fast\target\release\v2rayn_fast.dll</_V2rayNFastSource>
+			<_V2rayNFastSource Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux'))">..\v2rayn_fast\target\release\libv2rayn_fast.so</_V2rayNFastSource>
+			<_V2rayNFastSource Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">..\v2rayn_fast\target\release\libv2rayn_fast.dylib</_V2rayNFastSource>
+		</PropertyGroup>
+		<Copy SourceFiles="$(_V2rayNFastSource)" DestinationFolder="$(PublishDir)" Condition="'$(_V2rayNFastSource)' != '' And Exists('$(_V2rayNFastSource)')" />
+	</Target>
+
 	<ItemGroup>
 		<TrimmerRootDescriptor Include="TrimmerRoots.xml" />
 	</ItemGroup>

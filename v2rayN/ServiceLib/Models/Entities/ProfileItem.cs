@@ -2,6 +2,9 @@ namespace ServiceLib.Models.Entities;
 
 public class ProfileItem
 {
+    private static readonly ProtocolExtraItem EmptyProtocolExtra = new();
+    private static readonly TransportExtraItem EmptyTransportExtra = new();
+
     private ProtocolExtraItem? _protocolExtraCache;
     private TransportExtraItem? _transportExtraCache;
 
@@ -130,8 +133,18 @@ public class ProfileItem
 
     public void SetProtocolExtra(ProtocolExtraItem extraItem)
     {
+        extraItem ??= EmptyProtocolExtra;
+        if (_protocolExtraCache is not null
+            && ProtoExtra is not null
+            && EqualityComparer<ProtocolExtraItem>.Default.Equals(_protocolExtraCache, extraItem))
+        {
+            return;
+        }
+
         _protocolExtraCache = extraItem;
-        ProtoExtra = JsonUtils.Serialize(extraItem, false);
+        ProtoExtra = EqualityComparer<ProtocolExtraItem>.Default.Equals(extraItem, EmptyProtocolExtra)
+            ? "{}"
+            : JsonUtils.Serialize(extraItem, false);
     }
 
     public TransportExtraItem GetTransportExtra()
@@ -141,8 +154,18 @@ public class ProfileItem
 
     public void SetTransportExtra(TransportExtraItem transportExtra)
     {
+        transportExtra ??= EmptyTransportExtra;
+        if (_transportExtraCache is not null
+            && TransportExtra is not null
+            && EqualityComparer<TransportExtraItem>.Default.Equals(_transportExtraCache, transportExtra))
+        {
+            return;
+        }
+
         _transportExtraCache = transportExtra;
-        TransportExtra = JsonUtils.Serialize(transportExtra, false);
+        TransportExtra = EqualityComparer<TransportExtraItem>.Default.Equals(transportExtra, EmptyTransportExtra)
+            ? "{}"
+            : JsonUtils.Serialize(transportExtra, false);
     }
 
     public bool GetAllowInsecure()

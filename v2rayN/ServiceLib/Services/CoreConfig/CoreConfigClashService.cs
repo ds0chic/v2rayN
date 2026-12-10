@@ -55,6 +55,41 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
             var tagYamlStr2 = "__strn__";
             var tagYamlStr3 = "!!str";
             var txtFile = await File.ReadAllTextAsync(addressFileName);
+
+            if (!config.ClashUIItem.EnableMixinContent)
+            {
+                var tunBlockYaml = isTunEnabled
+                    ? EmbedUtils.GetEmbedText(Global.ClashTunYaml).NullIfEmpty()
+                    : null;
+                var localPort = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+                if (localPort is > 0 and <= ushort.MaxValue
+                    && V2rayNFastNative.TryPatchClashYaml(
+                        txtFile,
+                        (ushort)localPort,
+                        GetLogLevel(config.CoreBasicItem.Loglevel),
+                        $"{Global.Loopback}:{AppManager.Instance.StatePort2}",
+                        ClashApiSecret.Generated,
+                        config.Inbound.First().AllowLANConn,
+                        config.ClashUIItem.EnableIPv6,
+                        nameof(ERuleMode.Rule),
+                        tunBlockYaml,
+                        out var effectiveSecret,
+                        out var fastPatchedYaml))
+                {
+                    ClashApiSecret.Apply(effectiveSecret);
+                    await File.WriteAllTextAsync(fileName, fastPatchedYaml);
+                    if (!File.Exists(fileName))
+                    {
+                        ret.Msg = ResUI.FailedReadConfiguration + "2";
+                        return ret;
+                    }
+
+                    ret.Msg = string.Format(ResUI.SuccessfulConfiguration, $"{node.GetSummary()}");
+                    ret.Success = true;
+                    return ret;
+                }
+            }
+
             txtFile = txtFile.Replace(tagYamlStr1, tagYamlStr2);
 
             //YAML anchors
@@ -80,10 +115,16 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
             //external-controller
             fileContent.Children[new YamlScalarNode("external-controller")] = new YamlScalarNode($"{Global.Loopback}:{AppManager.Instance.StatePort2}");
             var secretKey = new YamlScalarNode("secret");
-            var userSecret = fileContent.Children.TryGetValue(secretKey, out var secretNode) && secretNode is YamlScalarNode scalarSecret
+            var userSecret = fileContent.Children.TryGetValue(secretKey, out var secretNode)
+                && secretNode is YamlScalarNode scalarSecret
+                && !(scalarSecret.Style == YamlDotNet.Core.ScalarStyle.Plain
+                     && scalarSecret.Value is "~" or "null" or "Null" or "NULL")
                 ? scalarSecret.Value
                 : null;
-            fileContent.Children[secretKey] = new YamlScalarNode(ClashApiSecret.Apply(userSecret));
+            fileContent.Children[secretKey] = new YamlScalarNode(ClashApiSecret.Apply(userSecret))
+            {
+                Style = YamlDotNet.Core.ScalarStyle.DoubleQuoted,
+            };
             //allow-lan
             if (config.Inbound.First().AllowLANConn)
             {

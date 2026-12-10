@@ -7,7 +7,20 @@ public class ShadowsocksFmt : BaseFmt
         msg = ResUI.ConfigurationFormatIncorrect;
         ProfileItem? item;
 
-        item = ResolveSSLegacy(str) ?? ResolveSip002(str);
+        var authoritySpan = str.AsSpan();
+        if (authoritySpan.StartsWith("ss://", StringComparison.OrdinalIgnoreCase))
+        {
+            authoritySpan = authoritySpan[5..];
+        }
+        var stopIdx = authoritySpan.IndexOfAny('/', '?', '#');
+        if (stopIdx >= 0)
+        {
+            authoritySpan = authoritySpan[..stopIdx];
+        }
+
+        item = authoritySpan.Contains('@')
+            ? (ResolveSip002(str) ?? ResolveSSLegacy(str))
+            : (ResolveSSLegacy(str) ?? ResolveSip002(str));
         if (item == null)
         {
             return null;

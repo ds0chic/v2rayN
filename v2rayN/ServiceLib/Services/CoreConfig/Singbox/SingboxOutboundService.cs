@@ -62,30 +62,51 @@ public partial class CoreConfigSingboxService
     {
         try
         {
-            var txtOutbound = EmbedUtils.GetEmbedText(Global.SingboxSampleOutbound);
             if (_node.ConfigType == EConfigType.Outbound)
             {
                 if (_node.GetProtocolExtra().IsSingboxEndpoint == true)
                 {
-                    var endpoint = JsonUtils.Deserialize<Endpoints4Sbox>(txtOutbound);
-                    return endpoint;
+                    return new Endpoints4Sbox
+                    {
+                        type = "vless",
+                        tag = Global.ProxyTag,
+                        server = string.Empty,
+                        server_port = 443,
+                    };
                 }
                 else
                 {
-                    var outbound = JsonUtils.Deserialize<Outbound4Sbox>(txtOutbound);
-                    return outbound;
+                    return new Outbound4Sbox
+                    {
+                        type = "vless",
+                        tag = Global.ProxyTag,
+                        server = string.Empty,
+                        server_port = 443,
+                    };
                 }
             }
 
             if (_node.ConfigType is EConfigType.WireGuard or EConfigType.MASQUE)
             {
-                var endpoint = JsonUtils.Deserialize<Endpoints4Sbox>(txtOutbound);
+                var endpoint = new Endpoints4Sbox
+                {
+                    type = "vless",
+                    tag = Global.ProxyTag,
+                    server = string.Empty,
+                    server_port = 443,
+                };
                 FillEndpoint(endpoint);
                 return endpoint;
             }
             else
             {
-                var outbound = JsonUtils.Deserialize<Outbound4Sbox>(txtOutbound);
+                var outbound = new Outbound4Sbox
+                {
+                    type = "vless",
+                    tag = Global.ProxyTag,
+                    server = string.Empty,
+                    server_port = 443,
+                };
                 FillOutbound(outbound);
                 return outbound;
             }

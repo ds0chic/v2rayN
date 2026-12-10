@@ -401,3 +401,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 .idea/
 *.sln.iml
+
+# Rust native accelerator build artifacts
+v2rayN/v2rayn_fast/target/

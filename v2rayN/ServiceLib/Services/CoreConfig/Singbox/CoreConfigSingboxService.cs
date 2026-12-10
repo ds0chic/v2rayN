@@ -7,6 +7,27 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private SingboxConfig _coreConfig = new();
+    private List<RulesItem>? _cachedRoutingRules;
+    private Dictionary<string, List<string>>? _cachedUserHosts;
+    private Dictionary<string, string>? _cachedSystemHosts;
+
+    private List<RulesItem> GetRoutingRules()
+    {
+        return _cachedRoutingRules ??=
+            (context.RoutingItem?.RuleSet.IsNotEmpty() == true
+                ? JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem.RuleSet)
+                : null) ?? [];
+    }
+
+    private Dictionary<string, List<string>> GetUserHosts()
+    {
+        return _cachedUserHosts ??= Utils.ParseHostsToDictionary(context.SimpleDnsItem.Hosts);
+    }
+
+    private Dictionary<string, string> GetSystemHosts()
+    {
+        return _cachedSystemHosts ??= Utils.GetSystemHosts();
+    }
 
     #region public gen function
 
@@ -94,6 +115,23 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             }
 
             var (lstIpEndPoints, lstTcpConns) = Utils.GetActiveNetworkInfo();
+            var usedPorts = new HashSet<int>();
+            var listeningPorts = new HashSet<int>();
+            if (lstIpEndPoints is not null)
+            {
+                foreach (var ep in lstIpEndPoints)
+                {
+                    usedPorts.Add(ep.Port);
+                    listeningPorts.Add(ep.Port);
+                }
+            }
+            if (lstTcpConns is not null)
+            {
+                foreach (var conn in lstTcpConns)
+                {
+                    usedPorts.Add(conn.LocalEndPoint.Port);
+                }
+            }
 
             GenLog();
             GenMinimizedDns();
@@ -123,11 +161,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
                 var port = initPort;
                 for (var k = initPort; k < Global.MaxPort; k++)
                 {
-                    if (lstIpEndPoints?.FindIndex(_it => _it.Port == k) >= 0)
-                    {
-                        continue;
-                    }
-                    if (lstTcpConns?.FindIndex(_it => _it.LocalEndPoint.Port == k) >= 0)
+                    if (usedPorts.Contains(k))
                     {
                         continue;
                     }
@@ -138,7 +172,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
                 }
 
                 //Port In Used
-                if (lstIpEndPoints?.FindIndex(_it => _it.Port == port) >= 0)
+                if (listeningPorts.Contains(port))
                 {
                     continue;
                 }

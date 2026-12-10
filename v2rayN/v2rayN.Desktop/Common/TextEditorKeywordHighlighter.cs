@@ -1,3 +1,4 @@
+using System.Buffers;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
@@ -6,8 +7,10 @@ namespace v2rayN.Desktop.Common;
 
 public class KeywordColorizer : DocumentColorizingTransformer
 {
-    private readonly string[] _keywords;
-    private readonly Dictionary<string, IBrush> _brushMap;
+    private readonly record struct KeywordEntry(string Keyword, Action<VisualLineElement> ApplyBrush);
+
+    private readonly KeywordEntry[] _entries;
+    private readonly SearchValues<char>? _firstCharSearch;
 
     public KeywordColorizer(IDictionary<string, IBrush> keywordBrushMap)
     {
@@ -16,7 +19,11 @@ public class KeywordColorizer : DocumentColorizingTransformer
             throw new ArgumentException("keywordBrushMap must not be null or empty", nameof(keywordBrushMap));
         }
 
-        _brushMap = new Dictionary<string, IBrush>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var entries = new List<KeywordEntry>(keywordBrushMap.Count);
+        var firstChars = new HashSet<char>();
+        var allAsciiFirstChar = true;
+
         foreach (var kvp in keywordBrushMap)
         {
             if (string.IsNullOrEmpty(kvp.Key) || kvp.Value == null)
@@ -24,18 +31,33 @@ public class KeywordColorizer : DocumentColorizingTransformer
                 continue;
             }
 
-            if (!_brushMap.ContainsKey(kvp.Key))
+            if (seen.Add(kvp.Key))
             {
-                _brushMap[kvp.Key] = kvp.Value;
+                var brush = kvp.Value;
+                entries.Add(new KeywordEntry(
+                    kvp.Key,
+                    element => element.TextRunProperties.SetForegroundBrush(brush)));
+
+                var c = kvp.Key[0];
+                if (c > 127)
+                {
+                    allAsciiFirstChar = false;
+                }
+                else
+                {
+                    firstChars.Add(char.ToLowerInvariant(c));
+                    firstChars.Add(char.ToUpperInvariant(c));
+                }
             }
         }
 
-        if (_brushMap.Count == 0)
+        if (entries.Count == 0)
         {
             throw new ArgumentException("keywordBrushMap must contain at least one non-empty key with a non-null brush", nameof(keywordBrushMap));
         }
 
-        _keywords = _brushMap.Keys.ToArray();
+        _entries = entries.ToArray();
+        _firstCharSearch = allAsciiFirstChar ? SearchValues.Create(firstChars.ToArray()) : null;
     }
 
     protected override void ColorizeLine(DocumentLine line)
@@ -46,13 +68,14 @@ public class KeywordColorizer : DocumentColorizingTransformer
             return;
         }
 
-        foreach (var kw in _keywords)
+        if (_firstCharSearch is not null && !text.AsSpan().ContainsAny(_firstCharSearch))
         {
-            if (string.IsNullOrEmpty(kw))
-            {
-                continue;
-            }
+            return;
+        }
 
+        foreach (var entry in _entries)
+        {
+            var kw = entry.Keyword;
             var searchStart = 0;
             while (true)
             {
@@ -71,11 +94,7 @@ public class KeywordColorizer : DocumentColorizingTransformer
 
                 var start = line.Offset + idx;
                 var end = start + kw.Length;
-
-                if (_brushMap.TryGetValue(kw, out var brush) && brush != null)
-                {
-                    ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(brush));
-                }
+                ChangeLinePart(start, end, entry.ApplyBrush);
 
                 searchStart = idx + Math.Max(1, kw.Length);
             }
