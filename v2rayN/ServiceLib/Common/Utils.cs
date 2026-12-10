@@ -1,12 +1,22 @@
+using System.Buffers;
+using System.Buffers.Text;
 using System.Security.Principal;
 using CliWrap;
 using CliWrap.Buffered;
 
 namespace ServiceLib.Common;
 
-public class Utils
+public partial class Utils
 {
     private static readonly string _tag = "Utils";
+
+    static Utils()
+    {
+        if (Regex.CacheSize < 64)
+        {
+            Regex.CacheSize = 64;
+        }
+    }
 
     #region Conversion Functions
 
@@ -105,33 +115,98 @@ public class Utils
     /// <returns></returns>
     public static string Base64Decode(string? plainText)
     {
+        return TryBase64Decode(plainText, out var decoded) ? decoded : string.Empty;
+    }
+
+    internal static bool TryBase64Decode(string? plainText, out string decoded)
+    {
+        decoded = string.Empty;
+        if (plainText.IsNullOrEmpty())
+        {
+            return false;
+        }
+
+        var span = plainText.AsSpan().Trim().TrimStart('\uFEFF').Trim();
+        if (span.IsEmpty)
+        {
+            return false;
+        }
+
+        var rentedChars = ArrayPool<char>.Shared.Rent(span.Length + 4);
+        byte[]? rentedBytes = null;
         try
         {
-            if (plainText.IsNullOrEmpty())
+            var cleanLen = 0;
+            for (var i = 0; i < span.Length; i++)
             {
-                return string.Empty;
+                var c = span[i];
+                if (c is ' ' or '\t' or '\r' or '\n')
+                {
+                    continue;
+                }
+
+                var mapped = c switch
+                {
+                    '_' => '/',
+                    '-' => '+',
+                    _ => c,
+                };
+
+                if (!((mapped is >= 'A' and <= 'Z')
+                      || (mapped is >= 'a' and <= 'z')
+                      || (mapped is >= '0' and <= '9')
+                      || mapped is '+' or '/' or '='))
+                {
+                    return false;
+                }
+
+                rentedChars[cleanLen++] = mapped;
             }
 
-            plainText = plainText.Trim()
-                .ReplaceLineBreaks("")
-                .Replace('_', '/')
-                .Replace('-', '+')
-                .Replace(" ", "");
-
-            if (plainText.Length % 4 > 0)
+            if (cleanLen == 0)
             {
-                plainText = plainText.PadRight(plainText.Length + 4 - (plainText.Length % 4), '=');
+                return false;
             }
 
-            var data = Convert.FromBase64String(plainText);
-            return Encoding.UTF8.GetString(data);
+            var rem = cleanLen % 4;
+            if (rem == 1)
+            {
+                return false;
+            }
+            if (rem > 0)
+            {
+                var pad = 4 - rem;
+                for (var p = 0; p < pad; p++)
+                {
+                    rentedChars[cleanLen++] = '=';
+                }
+            }
+
+            var maxBytes = (cleanLen / 4) * 3;
+            rentedBytes = ArrayPool<byte>.Shared.Rent(Math.Max(1, maxBytes));
+            if (!Convert.TryFromBase64Chars(rentedChars.AsSpan(0, cleanLen), rentedBytes, out var bytesWritten))
+            {
+                return false;
+            }
+
+            decoded = bytesWritten == 0
+                ? string.Empty
+                : Encoding.UTF8.GetString(rentedBytes, 0, bytesWritten);
+            return true;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            return false;
         }
-
-        return string.Empty;
+        finally
+        {
+            ArrayPool<char>.Shared.Return(rentedChars);
+            if (rentedBytes is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rentedBytes);
+            }
+        }
     }
 
     public static string ToString(object? obj)
@@ -180,24 +255,37 @@ public class Utils
     public static NameValueCollection ParseQueryString(string query)
     {
         var result = new NameValueCollection(StringComparer.OrdinalIgnoreCase);
-        if (query.IsNullOrEmpty())
+        if (query.IsNullOrEmpty() || query.Length <= 1)
         {
             return result;
         }
 
-        var parts = query[1..].Split('&', StringSplitOptions.RemoveEmptyEntries);
-        foreach (var part in parts)
+        var querySpan = query.AsSpan(1);
+        foreach (var range in querySpan.Split('&'))
         {
-            // Split on the FIRST '=' only: RFC 3986 lists '=' among the sub-delimiters a query
-            // value may carry, so everything after the first one belongs to the value.
-            var keyValue = part.Split('=', 2);
-            if (keyValue.Length != 2)
+            var part = querySpan[range];
+            if (part.IsEmpty)
             {
                 continue;
             }
 
-            var key = Uri.UnescapeDataString(keyValue.First());
-            var val = Uri.UnescapeDataString(keyValue.Last());
+            // Split on the FIRST '=' only: RFC 3986 lists '=' among the sub-delimiters a query
+            // value may carry, so everything after the first one belongs to the value.
+            var eqIdx = part.IndexOf('=');
+            if (eqIdx < 0)
+            {
+                continue;
+            }
+
+            var keySpan = part[..eqIdx];
+            var valSpan = part[(eqIdx + 1)..];
+
+            var key = keySpan.Contains('%')
+                ? Uri.UnescapeDataString(keySpan.ToString())
+                : keySpan.ToString();
+            var val = valSpan.Contains('%')
+                ? Uri.UnescapeDataString(valSpan.ToString())
+                : valSpan.ToString();
 
             if (result[key] is null)
             {
@@ -271,8 +359,7 @@ public class Utils
             return false;
         }
 
-        var buffer = new Span<byte>(new byte[plainText.Length]);
-        return Convert.TryFromBase64String(plainText, buffer, out var _);
+        return Base64.IsValid(plainText.AsSpan());
     }
 
     public static string Convert2Comma(string text)
@@ -319,26 +406,64 @@ public class Utils
 
     public static Dictionary<string, List<string>> ParseHostsToDictionary(string? hostsContent)
     {
+        var userHostsMap = new Dictionary<string, List<string>>();
         if (hostsContent.IsNullOrEmpty())
         {
-            return new();
+            return userHostsMap;
         }
-        var userHostsMap = hostsContent
-            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            // skip full-line comments
-            .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
-            // split on spaces and tabs; lines that are tab-separated only must be kept as well
-            .Select(line => line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-            .Where(parts => parts.Length >= 2)
-            .GroupBy(parts => parts[0])
-            .ToDictionary(
-                group => group.Key,
-                group => group.SelectMany(parts => parts.Skip(1)).ToList()
-            );
+
+        foreach (var rawLine in hostsContent.AsSpan().EnumerateLines())
+        {
+            var line = rawLine.Trim();
+            if (line.IsEmpty || line[0] == '#')
+            {
+                continue;
+            }
+
+            string? key = null;
+            List<string>? values = null;
+            var remaining = line;
+            while (!remaining.IsEmpty)
+            {
+                var wsIdx = remaining.IndexOfAny(' ', '\t');
+                ReadOnlySpan<char> token;
+                if (wsIdx < 0)
+                {
+                    token = remaining;
+                    remaining = default;
+                }
+                else
+                {
+                    token = remaining[..wsIdx];
+                    remaining = remaining[(wsIdx + 1)..].TrimStart(" \t");
+                }
+
+                if (token.IsEmpty)
+                {
+                    continue;
+                }
+
+                if (key is null)
+                {
+                    key = token.ToString();
+                }
+                else
+                {
+                    if (values is null && !userHostsMap.TryGetValue(key, out values))
+                    {
+                        values = [];
+                        userHostsMap[key] = values;
+                    }
+                    values.Add(token.ToString());
+                }
+            }
+        }
 
         return userHostsMap;
     }
+
+    [GeneratedRegex(@"^(?:([a-zA-Z][a-zA-Z0-9+.-]*):/{2,})?([^/?#]+)([^?#]*)?.*$", RegexOptions.CultureInvariant)]
+    private static partial Regex NonStandardUrlRegex();
 
     /// <summary>
     /// Parse a possibly non-standard URL into scheme, domain, port, and path.
@@ -365,7 +490,7 @@ public class Utils
 
         // 2. Try to handle more general cases with a regular expression, including non-standard schemes.
         // This regex captures the scheme (optional), authority (host+port), and path (optional).
-        var match = Regex.Match(url, @"^(?:([a-zA-Z][a-zA-Z0-9+.-]*):/{2,})?([^/?#]+)([^?#]*)?.*$");
+        var match = NonStandardUrlRegex().Match(url);
 
         if (match.Success)
         {
@@ -413,12 +538,12 @@ public class Utils
             if (closingBracketIndex < authority.Length - 1 && authority[closingBracketIndex + 1] == ':')
             {
                 // Port exists
-                var portStr = authority.Substring(closingBracketIndex + 2);
-                if (int.TryParse(portStr, out var portNum))
+                var portSpan = authority.AsSpan(closingBracketIndex + 2);
+                if (int.TryParse(portSpan, out var portNum))
                 {
                     port = portNum;
                 }
-                domain = authority.Substring(0, closingBracketIndex + 1);
+                domain = authority[..(closingBracketIndex + 1)];
             }
             else
             {
@@ -432,14 +557,22 @@ public class Utils
             // Ensure there are digits after the colon and that this colon is not part of an IPv6 address:
             // an IPv6 address without brackets has more than one colon and cannot carry a port.
             if (lastColonIndex > 0 && lastColonIndex < authority.Length - 1
-                && authority.IndexOf(':') == lastColonIndex
-                && authority.Substring(lastColonIndex + 1).All(char.IsDigit))
+                && authority.IndexOf(':') == lastColonIndex)
             {
-                var portStr = authority.Substring(lastColonIndex + 1);
-                if (int.TryParse(portStr, out var portNum))
+                var portSpan = authority.AsSpan(lastColonIndex + 1);
+                var allDigits = true;
+                for (var i = 0; i < portSpan.Length; i++)
+                {
+                    if (!char.IsDigit(portSpan[i]))
+                    {
+                        allDigits = false;
+                        break;
+                    }
+                }
+                if (allDigits && int.TryParse(portSpan, out var portNum))
                 {
                     port = portNum;
-                    domain = authority.Substring(0, lastColonIndex);
+                    domain = authority[..lastColonIndex];
                 }
             }
         }
@@ -526,7 +659,7 @@ public class Utils
 
     public static bool IsIpv6(string ip)
     {
-        if (IPAddress.TryParse(ip, out var address))
+        if (ip is not null && IPAddress.TryParse(ip.AsSpan().Trim(), out var address))
         {
             return address.AddressFamily switch
             {
@@ -546,10 +679,10 @@ public class Utils
             return false;
         }
 
-        ip = ip.Trim();
+        var span = ip.AsSpan().Trim();
 
         // First, validate using built-in parser
-        if (!IPAddress.TryParse(ip, out var address))
+        if (!IPAddress.TryParse(span, out var address))
         {
             return false;
         }
@@ -557,7 +690,7 @@ public class Utils
         // For IPv4: ensure it has exactly 3 dots (meaning 4 parts)
         if (address.AddressFamily == AddressFamily.InterNetwork)
         {
-            return ip.Count(c => c == '.') == 3;
+            return span.Count('.') == 3;
         }
 
         // For IPv6: TryParse is already strict enough
@@ -630,7 +763,7 @@ public class Utils
 
     public static bool IsPrivateNetwork(string ip)
     {
-        if (IPAddress.TryParse(ip, out var address))
+        if (ip is not null && IPAddress.TryParse(ip.AsSpan().Trim(), out var address))
         {
             // Loopback address check (127.0.0.1 for IPv4, ::1 for IPv6)
             if (IPAddress.IsLoopback(address))
@@ -638,24 +771,16 @@ public class Utils
                 return true;
             }
 
-            var ipBytes = address.GetAddressBytes();
+            Span<byte> ipBytes = stackalloc byte[16];
+            if (!address.TryWriteBytes(ipBytes, out _))
+            {
+                return false;
+            }
+
             if (address.AddressFamily == AddressFamily.InterNetwork)
             {
                 // IPv4 private address check
-                if (ipBytes[0] == 10)
-                {
-                    return true;
-                }
-
-                if (ipBytes[0] == 172 && ipBytes[1] >= 16 && ipBytes[1] <= 31)
-                {
-                    return true;
-                }
-
-                if (ipBytes[0] == 192 && ipBytes[1] == 168)
-                {
-                    return true;
-                }
+                return IsPrivateIpv4Bytes(ipBytes[0], ipBytes[1]);
             }
             else if (address.AddressFamily == AddressFamily.InterNetworkV6)
             {
@@ -675,26 +800,19 @@ public class Utils
                 // Private portion in IPv4-mapped addresses ::ffff:0:0/96
                 if (address.IsIPv4MappedToIPv6)
                 {
-                    var ipv4Bytes = ipBytes.Skip(12).ToArray();
-                    if (ipv4Bytes[0] == 10)
-                    {
-                        return true;
-                    }
-
-                    if (ipv4Bytes[0] == 172 && ipv4Bytes[1] >= 16 && ipv4Bytes[1] <= 31)
-                    {
-                        return true;
-                    }
-
-                    if (ipv4Bytes[0] == 192 && ipv4Bytes[1] == 168)
-                    {
-                        return true;
-                    }
+                    return IsPrivateIpv4Bytes(ipBytes[12], ipBytes[13]);
                 }
             }
         }
 
         return false;
+
+        static bool IsPrivateIpv4Bytes(byte b0, byte b1)
+        {
+            return b0 == 10
+                   || (b0 == 172 && b1 is >= 16 and <= 31)
+                   || (b0 == 192 && b1 == 168);
+        }
     }
 
     /// <summary>
@@ -851,7 +969,8 @@ public class Utils
 
         // 2000::/3 is the only range currently assigned for global unicast, which leaves out
         // ::1, fe80::/10, fc00::/7 and ff00::/8 in a single test.
-        return (address.GetAddressBytes()[0] & 0xE0) == 0x20;
+        Span<byte> ipBytes = stackalloc byte[16];
+        return address.TryWriteBytes(ipBytes, out _) && (ipBytes[0] & 0xE0) == 0x20;
     }
 
     #endregion Speed Test

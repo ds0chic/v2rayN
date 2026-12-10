@@ -804,34 +804,54 @@ public static class ConfigDbHandler
         {
             return -1;
         }
-        var lstServerStat = (CurrentConfig.GuiItem.EnableStatistics ? StatisticsManager.Instance.ServerStat : null) ?? [];
-        var lstProfileExs = await ProfileExManager.Instance.GetProfileExs();
-        var lstProfile = (from t in lstModel
-                          join t2 in lstServerStat on t.IndexId equals t2.IndexId into t2b
-                          from t22 in t2b.DefaultIfEmpty()
-                          join t3 in lstProfileExs on t.IndexId equals t3.IndexId into t3b
-                          from t33 in t3b.DefaultIfEmpty()
-                          select new ProfileItemModel
-                          {
-                              IndexId = t.IndexId,
-                              ConfigType = t.ConfigType,
-                              Remarks = t.Remarks,
-                              Address = t.Address,
-                              Port = t.Port,
-                              //Security = t.Security,
-                              Network = t.Network,
-                              StreamSecurity = t.StreamSecurity,
-                              Delay = t33?.Delay ?? 0,
-                              Speed = t33?.Speed ?? 0,
-                              Sort = t33?.Sort ?? 0,
-                              IpInfo = t33?.IpInfo ?? string.Empty,
-                              TodayDown = (t22?.TodayDown ?? 0).ToString("D16"),
-                              TodayUp = (t22?.TodayUp ?? 0).ToString("D16"),
-                              TotalDown = (t22?.TotalDown ?? 0).ToString("D16"),
-                              TotalUp = (t22?.TotalUp ?? 0).ToString("D16"),
-                          }).ToList();
-
         Enum.TryParse(colName, true, out EServerColName name);
+        var needStats = name is EServerColName.TodayDown
+            or EServerColName.TodayUp
+            or EServerColName.TotalDown
+            or EServerColName.TotalUp;
+
+        Dictionary<string, ServerStatItem>? statMap = null;
+        if (needStats
+            && CurrentConfig.GuiItem.EnableStatistics
+            && StatisticsManager.Instance.ServerStat is { Count: > 0 } stats)
+        {
+            statMap = new Dictionary<string, ServerStatItem>(stats.Count, StringComparer.Ordinal);
+            foreach (var s in stats)
+            {
+                if (!string.IsNullOrEmpty(s.IndexId))
+                {
+                    statMap.TryAdd(s.IndexId, s);
+                }
+            }
+        }
+
+        var profileExMgr = ProfileExManager.Instance;
+        var lstProfile = new List<ProfileItemModel>(lstModel.Count);
+        foreach (var t in lstModel)
+        {
+            profileExMgr.TryGet(t.IndexId, out var t33);
+            ServerStatItem? t22 = null;
+            statMap?.TryGetValue(t.IndexId, out t22);
+
+            lstProfile.Add(new ProfileItemModel
+            {
+                IndexId = t.IndexId,
+                ConfigType = t.ConfigType,
+                Remarks = t.Remarks,
+                Address = t.Address,
+                Port = t.Port,
+                Network = t.Network,
+                StreamSecurity = t.StreamSecurity,
+                Delay = t33?.Delay ?? 0,
+                Speed = t33?.Speed ?? 0,
+                Sort = t33?.Sort ?? 0,
+                IpInfo = t33?.IpInfo ?? string.Empty,
+                TodayDown = needStats ? (t22?.TodayDown ?? 0).ToString("D16") : string.Empty,
+                TodayUp = needStats ? (t22?.TodayUp ?? 0).ToString("D16") : string.Empty,
+                TotalDown = needStats ? (t22?.TotalDown ?? 0).ToString("D16") : string.Empty,
+                TotalUp = needStats ? (t22?.TotalUp ?? 0).ToString("D16") : string.Empty,
+            });
+        }
 
         if (asc)
         {
@@ -957,13 +977,14 @@ public static class ConfigDbHandler
             return new Tuple<int, int>(0, 0);
         }
 
-        List<ProfileItem> lstKeep = [];
+        List<ProfileItem> lstKeep = new(lstProfile.Count);
         List<ProfileItem> lstRemove = [];
         if (!CurrentConfig.GuiItem.KeepOlderDedupl)
         {
             lstProfile.Reverse();
         }
 
+        var seen = new HashSet<ProfileDedupKey>(lstProfile.Count);
         foreach (var item in lstProfile)
         {
             if (item.IsComplex())
@@ -972,7 +993,7 @@ public static class ConfigDbHandler
                 continue;
             }
 
-            if (lstKeep.Exists(i => CompareProfileItem(i, item, false)))
+            if (!seen.Add(ProfileDedupKey.Create(item, includeRemarks: false)))
             {
                 lstRemove.Add(item);
             }
@@ -1095,6 +1116,170 @@ public static class ConfigDbHandler
         static bool AreEqual(string? a, string? b)
         {
             return string.Equals(a, b) || (string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b));
+        }
+    }
+
+    private readonly record struct ProfileDedupKey(
+        EConfigType ConfigType,
+        string Address,
+        int Port,
+        string Password,
+        string Username,
+        string VlessEncryption,
+        string SsMethod,
+        string VmessSecurity,
+        string Network,
+        string RawHeaderType,
+        string Host,
+        string Path,
+        string XhttpMode,
+        string XhttpExtra,
+        string GrpcAuthority,
+        string GrpcServiceName,
+        string GrpcMode,
+        string KcpHeaderType,
+        string KcpSeed,
+        string? StreamSecurity,
+        string Flow,
+        string SalamanderPass,
+        string Sni,
+        string Alpn,
+        string Fingerprint,
+        string PublicKey,
+        string ShortId,
+        string Finalmask,
+        string? Remarks)
+    {
+        public static ProfileDedupKey Create(ProfileItem item, bool includeRemarks)
+        {
+            var p = item.GetProtocolExtra();
+            var t = item.GetTransportExtra();
+            return new ProfileDedupKey(
+                item.ConfigType,
+                Norm(item.Address),
+                item.Port,
+                Norm(item.Password),
+                Norm(item.Username),
+                Norm(p.VlessEncryption),
+                Norm(p.SsMethod),
+                Norm(p.VmessSecurity),
+                Norm(item.Network),
+                Norm(t.RawHeaderType),
+                Norm(t.Host),
+                Norm(t.Path),
+                Norm(t.XhttpMode),
+                Norm(t.XhttpExtra),
+                Norm(t.GrpcAuthority),
+                Norm(t.GrpcServiceName),
+                Norm(t.GrpcMode),
+                Norm(t.KcpHeaderType),
+                Norm(t.KcpSeed),
+                item.ConfigType == EConfigType.Trojan ? string.Empty : item.StreamSecurity,
+                Norm(p.Flow),
+                Norm(p.SalamanderPass),
+                Norm(item.Sni),
+                Norm(item.Alpn),
+                Norm(item.Fingerprint),
+                Norm(item.PublicKey),
+                Norm(item.ShortId),
+                Norm(item.Finalmask),
+                includeRemarks ? item.Remarks : string.Empty);
+        }
+
+        private static string Norm(string? s) => string.IsNullOrEmpty(s) ? string.Empty : s;
+    }
+
+    private sealed class ProfileMatchIndex
+    {
+        private readonly Dictionary<ProfileDedupKey, ProfileItem> _byFullKey;
+        private readonly Dictionary<string, ProfileItem> _byRemarks;
+        private readonly Dictionary<(string Addr, int Port, string Pwd), ProfileItem> _byAddrPortPwd;
+        private readonly Dictionary<(string Addr, int Port), ProfileItem> _byAddrPort;
+        private readonly Dictionary<string, ProfileItem> _byAddress;
+
+        public ProfileMatchIndex(IReadOnlyCollection<ProfileItem> source)
+        {
+            var cap = source.Count;
+            _byFullKey = new Dictionary<ProfileDedupKey, ProfileItem>(cap);
+            _byRemarks = new Dictionary<string, ProfileItem>(cap, StringComparer.Ordinal);
+            _byAddrPortPwd = new Dictionary<(string, int, string), ProfileItem>(cap);
+            _byAddrPort = new Dictionary<(string, int), ProfileItem>(cap);
+            _byAddress = new Dictionary<string, ProfileItem>(cap, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in source)
+            {
+                if (item is null)
+                {
+                    continue;
+                }
+
+                _byFullKey.TryAdd(ProfileDedupKey.Create(item, includeRemarks: true), item);
+
+                if (item.Remarks is not null)
+                {
+                    _byRemarks.TryAdd(item.Remarks, item);
+                }
+
+                if (item.Address.IsNotEmpty())
+                {
+                    var trimmedAddr = item.Address.TrimEx();
+                    var upperAddr = trimmedAddr.ToUpperInvariant();
+                    _byAddress.TryAdd(trimmedAddr, item);
+
+                    if (item.Port > 0)
+                    {
+                        _byAddrPort.TryAdd((upperAddr, item.Port), item);
+                        if (item.Password.IsNotEmpty())
+                        {
+                            _byAddrPortPwd.TryAdd((upperAddr, item.Port, item.Password.TrimEx().ToUpperInvariant()), item);
+                        }
+                    }
+                }
+            }
+        }
+
+        public ProfileItem? FindMatch(ProfileItem? target)
+        {
+            if (target is null)
+            {
+                return null;
+            }
+
+            if (_byFullKey.TryGetValue(ProfileDedupKey.Create(target, includeRemarks: true), out var matched))
+            {
+                return matched;
+            }
+
+            if (target.Remarks.IsNotEmpty() && _byRemarks.TryGetValue(target.Remarks, out matched))
+            {
+                return matched;
+            }
+
+            if (target.Address.IsNotEmpty())
+            {
+                var trimmedAddr = target.Address.TrimEx();
+                if (target.Port > 0)
+                {
+                    var upperAddr = trimmedAddr.ToUpperInvariant();
+                    if (target.Password.IsNotEmpty()
+                        && _byAddrPortPwd.TryGetValue((upperAddr, target.Port, target.Password.TrimEx().ToUpperInvariant()), out matched))
+                    {
+                        return matched;
+                    }
+
+                    if (_byAddrPort.TryGetValue((upperAddr, target.Port), out matched))
+                    {
+                        return matched;
+                    }
+                }
+
+                if (_byAddress.TryGetValue(trimmedAddr, out matched))
+                {
+                    return matched;
+                }
+            }
+
+            return null;
         }
     }
 
@@ -1291,8 +1476,60 @@ public static class ConfigDbHandler
         var childProfiles = await ConfigDbQuery.ProfileItems(subId);
         List<string> indexIdList = [];
 
-        foreach (var regionFilter in PolicyGroupRegionFilters)
+        var validChildren = childProfiles?.Where(static p =>
+                p != null &&
+                p.IsValid() &&
+                (!p.ConfigType.IsComplexType() || p.ConfigType == EConfigType.Outbound) &&
+                !p.Remarks.IsNullOrEmpty())
+            .ToList() ?? [];
+
+        if (validChildren.Count == 0)
         {
+            result.Success = false;
+            result.Data = indexIdList;
+            return result;
+        }
+
+        var regionEntries = PolicyGroupRegionFilters.ToArray();
+        var regionPatterns = new string[regionEntries.Length];
+        for (var i = 0; i < regionEntries.Length; i++)
+        {
+            regionPatterns[i] = regionEntries[i].Value;
+        }
+
+        var remarks = new string[validChildren.Count];
+        for (var i = 0; i < validChildren.Count; i++)
+        {
+            remarks[i] = validChildren[i].Remarks;
+        }
+
+        uint unionMask = 0;
+        var hasNativeMasks = V2rayNFastNative.TryClassifyPatternsBatch(
+            Global.PolicyGroupExcludeKeywords,
+            regionPatterns,
+            remarks,
+            out var masks);
+        if (hasNativeMasks)
+        {
+            for (var i = 0; i < masks.Length; i++)
+            {
+                unionMask |= masks[i];
+            }
+        }
+
+        for (var r = 0; r < regionEntries.Length; r++)
+        {
+            var regionFilter = regionEntries[r];
+            var combinedFilter = CombineWithDefaultAllFilter(regionFilter.Value);
+
+            var hasMatch = hasNativeMasks
+                ? (unionMask & (1u << r)) != 0
+                : validChildren.Any(p => Utils.IsRegexMatch(p.Remarks, combinedFilter));
+            if (!hasMatch)
+            {
+                continue;
+            }
+
             var indexId = Utils.GetGuid(false);
             var remark = $"{subItem.Remarks} - {ResUI.TbConfigTypePolicyGroup} - {regionFilter.Key}";
             var profile = new ProfileItem
@@ -1312,21 +1549,9 @@ public static class ConfigDbHandler
                 MultipleLoad = EMultipleLoad.LeastPing,
                 GroupType = profile.ConfigType.ToString(),
                 SubChildItems = subId,
-                Filter = CombineWithDefaultAllFilter(regionFilter.Value),
+                Filter = combinedFilter,
             };
             profile.SetProtocolExtra(extraItem);
-
-            var matchedChildProfiles = childProfiles?.Where(p =>
-                    p != null &&
-                    p.IsValid() &&
-                    (!p.ConfigType.IsComplexType() || p.ConfigType == EConfigType.Outbound) &&
-                    Utils.IsRegexMatch(p.Remarks, extraItem.Filter)
-                )
-                .ToList() ?? [];
-            if (matchedChildProfiles.Count == 0)
-            {
-                continue;
-            }
 
             var ret = await AddServerCommon(profile, true);
             if (ret == 0)
@@ -1378,49 +1603,55 @@ public static class ConfigDbHandler
     /// <param name="subid">Subscription ID to associate with the servers</param>
     /// <param name="isSub">Whether this is from a subscription</param>
     /// <returns>Number of successfully imported servers or -1 if failed</returns>
-    private static async Task<int> AddBatchServersCommon(string strData, string subid, bool isSub)
+    private static Task<int> AddBatchServersCommon(string strData, string subid, bool isSub)
     {
         if (strData.IsNullOrEmpty())
         {
-            return -1;
+            return Task.FromResult(-1);
         }
 
+        var preprocessed = PreprocessSubscription(strData, dedupLines: isSub);
+        return AddBatchServersCommonLines(preprocessed.Lines, subid, isSub);
+    }
+
+    private static async Task<int> AddBatchServersCommonLines(IReadOnlyList<string> arrData, string subid, bool isSub)
+    {
         var subFilter = string.Empty;
         var preResolver = string.Empty;
         if (isSub && subid.IsNotEmpty())
         {
-            subFilter = (await ConfigDbQuery.GetSubItem(subid))?.Filter ?? "";
-            preResolver = (await ConfigDbQuery.GetSubItem(subid))?.PreResolver ?? "";
+            var subItem = await ConfigDbQuery.GetSubItem(subid);
+            subFilter = subItem?.Filter ?? "";
+            preResolver = subItem?.PreResolver ?? "";
         }
 
         var dnsClient = preResolver.IsNullOrEmpty() ? null : EndpointResolveManager.BuildDnsClient(preResolver);
-        var dnsCache = new ConcurrentDictionary<string, Lazy<Task<string>>>();
+        var dnsCache = dnsClient is null ? null : new ConcurrentDictionary<string, Lazy<Task<string>>>();
 
         var countServers = 0;
         List<ProfileItem> lstAdd = [];
-        var arrData = strData.Split(Environment.NewLine.ToCharArray()).Where(t => !t.IsNullOrEmpty()).ToList();
-        if (isSub)
-        {
-            arrData = arrData.Distinct().ToList();
-        }
 
         // Subscriptions are added sequentially because they write to the database.
         if (!isSub)
         {
-            foreach (var str in arrData.Where(t => t.StartsWith(Global.HttpsProtocol) || t.StartsWith(Global.HttpProtocol)))
+            foreach (var str in arrData)
             {
-                if (await AddSubItem(str) == 0)
+                if (str.StartsWith(Global.HttpsProtocol) || str.StartsWith(Global.HttpProtocol))
                 {
-                    countServers++;
+                    if (await AddSubItem(str) == 0)
+                    {
+                        countServers++;
+                    }
                 }
             }
         }
 
         var profileItems = new ProfileItem?[arrData.Count];
-        await Parallel.ForEachAsync(
-            Enumerable.Range(0, arrData.Count),
+        Parallel.For(
+            0,
+            arrData.Count,
             new ParallelOptions { MaxDegreeOfParallelism = 8 },
-            async (index, cancellationToken) =>
+            index =>
             {
                 var str = arrData[index];
                 //maybe sub
@@ -1435,19 +1666,63 @@ public static class ConfigDbHandler
                     return;
                 }
 
-                //exist sub items //filter
-                if (isSub && subid.IsNotEmpty() && subFilter.IsNotEmpty())
+                profileItem.Subid = subid;
+                profileItem.IsSub = isSub;
+                profileItems[index] = profileItem;
+            });
+
+        // Apply subscription regex filter in one batch DFA call (falling back cleanly to .NET Regex on -2 / disabled)
+        if (isSub && subid.IsNotEmpty() && subFilter.IsNotEmpty())
+        {
+            var candidateIndices = new List<int>(arrData.Count);
+            var candidateRemarks = new List<string>(arrData.Count);
+            for (var i = 0; i < profileItems.Length; i++)
+            {
+                if (profileItems[i] is { } p)
                 {
-                    if (!Utils.IsRegexMatch(profileItem.Remarks, subFilter))
+                    candidateIndices.Add(i);
+                    candidateRemarks.Add(p.Remarks ?? string.Empty);
+                }
+            }
+
+            if (candidateIndices.Count > 0)
+            {
+                if (V2rayNFastNative.TryFilterLinesBatch(subFilter, candidateRemarks, out var matches))
+                {
+                    for (var k = 0; k < candidateIndices.Count; k++)
+                    {
+                        if (!matches[k])
+                        {
+                            profileItems[candidateIndices[k]] = null;
+                        }
+                    }
+                }
+                else
+                {
+                    for (var k = 0; k < candidateIndices.Count; k++)
+                    {
+                        if (!Utils.IsRegexMatch(candidateRemarks[k], subFilter))
+                        {
+                            profileItems[candidateIndices[k]] = null;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (dnsClient is not null && dnsCache is not null)
+        {
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, profileItems.Length),
+                new ParallelOptions { MaxDegreeOfParallelism = 8 },
+                async (index, cancellationToken) =>
+                {
+                    var profileItem = profileItems[index];
+                    if (profileItem is null || !profileItem.Address.IsNotEmpty() || Utils.IsIpAddress(profileItem.Address))
                     {
                         return;
                     }
-                }
-                profileItem.Subid = subid;
-                profileItem.IsSub = isSub;
 
-                if (dnsClient is not null && profileItem.Address.IsNotEmpty() && !Utils.IsIpAddress(profileItem.Address))
-                {
                     var address = profileItem.Address;
                     var resolvedAddress = await dnsCache.GetOrAdd(
                         address,
@@ -1461,10 +1736,8 @@ public static class ConfigDbHandler
                         profileItem.Address = resolvedAddress;
                         KeepDomainForSniAndHost(profileItem, address);
                     }
-                }
-
-                profileItems[index] = profileItem;
-            });
+                });
+        }
 
         // Profile validation and sorting mutate shared state, so they stay sequential.
         foreach (var profileItem in profileItems)
@@ -1871,6 +2144,123 @@ public static class ConfigDbHandler
     /// <param name="subid">Subscription ID to associate with the servers</param>
     /// <param name="isSub">Whether this is from a subscription</param>
     /// <returns>Number of successfully imported servers or -1 if failed</returns>
+    internal static SubscriptionPreprocessResult PreprocessSubscription(string strData, bool dedupLines)
+    {
+        if (V2rayNFastNative.TryPreprocessSubscription(strData, dedupLines, out var nativeResult))
+        {
+            return nativeResult;
+        }
+
+        return PreprocessSubscriptionManaged(strData, dedupLines);
+    }
+
+    private static SubscriptionPreprocessResult PreprocessSubscriptionManaged(string strData, bool dedupLines)
+    {
+        var activeText = strData;
+        if (Utils.TryBase64Decode(strData, out var decoded) && DecodedLooksLikeUriList(decoded))
+        {
+            activeText = decoded;
+        }
+
+        var span = activeText.AsSpan();
+        if (!span.IsEmpty && span[0] == '\uFEFF')
+        {
+            span = span[1..];
+        }
+
+        var lines = new List<string>();
+        var seen = dedupLines ? new HashSet<string>(StringComparer.Ordinal) : null;
+        var hasInnerUri = false;
+        var shareSchemeCount = 0;
+
+        foreach (var rawLine in span.EnumerateLines())
+        {
+            var trimmedSpan = rawLine.Trim().Trim('\uFEFF').Trim();
+            if (trimmedSpan.IsEmpty)
+            {
+                continue;
+            }
+
+            var line = trimmedSpan.ToString();
+            if (seen is not null && !seen.Add(line))
+            {
+                continue;
+            }
+
+            if (line.StartsWith(Global.InnerUriProtocol, StringComparison.OrdinalIgnoreCase))
+            {
+                hasInnerUri = true;
+            }
+            else if (HasNonInnerUriScheme(line.AsSpan()))
+            {
+                shareSchemeCount++;
+            }
+
+            lines.Add(line);
+        }
+
+        return new SubscriptionPreprocessResult(hasInnerUri, shareSchemeCount, lines.ToArray());
+    }
+
+    private static bool DecodedLooksLikeUriList(string decodedText)
+    {
+        var span = decodedText.AsSpan();
+        if (!span.IsEmpty && span[0] == '\uFEFF')
+        {
+            span = span[1..];
+        }
+
+        foreach (var rawLine in span.EnumerateLines())
+        {
+            var line = rawLine.Trim();
+            if (line.IsEmpty || line[0] == '#')
+            {
+                continue;
+            }
+            if (line.StartsWith(Global.InnerUriProtocol.AsSpan(), StringComparison.OrdinalIgnoreCase)
+                || HasNonInnerUriScheme(line))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasNonInnerUriScheme(ReadOnlySpan<char> line)
+    {
+        if (line.StartsWith(Global.InnerUriProtocol.AsSpan(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var maxScan = Math.Min(line.Length, 36);
+        var colonPos = line[..maxScan].IndexOf(':');
+        if (colonPos < 2 || colonPos + 3 > line.Length)
+        {
+            return false;
+        }
+        if (line[colonPos + 1] != '/' || line[colonPos + 2] != '/')
+        {
+            return false;
+        }
+        if (!char.IsAsciiLetter(line[0]))
+        {
+            return false;
+        }
+
+        for (var i = 1; i < colonPos; i++)
+        {
+            var c = line[i];
+            if (!(char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static async Task<int> AddBatchServers(string strData, string subid, bool isSub)
     {
         if (strData.IsNullOrEmpty())
@@ -1885,18 +2275,12 @@ public static class ConfigDbHandler
             activeProfile = lstOriSub?.FirstOrDefault(t => t.IndexId == CurrentConfig.IndexId);
         }
 
+        var preprocessed = PreprocessSubscription(strData, dedupLines: isSub);
+
         var counter = 0;
-        if (Utils.IsBase64String(strData))
+        if (preprocessed.ShareSchemeCount > 0)
         {
-            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub);
-        }
-        if (counter < 1)
-        {
-            counter = await AddBatchServersCommon(strData, subid, isSub);
-        }
-        if (counter < 1)
-        {
-            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub);
+            counter = await AddBatchServersCommonLines(preprocessed.Lines, subid, isSub);
         }
 
         if (counter < 1)
@@ -1911,28 +2295,24 @@ public static class ConfigDbHandler
         }
 
         //May be standard uri mixed with internal uri
-        var innerUriCount = 0;
-        if (Utils.IsBase64String(strData))
+        if (preprocessed.HasInnerUri)
         {
-            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub);
-        }
-        if (innerUriCount < 1)
-        {
-            innerUriCount = await AddBatchServers4InnerUri(strData, subid, isSub);
-        }
-        if (innerUriCount < 1)
-        {
-            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub);
-        }
-        if (innerUriCount > 0)
-        {
-            if (counter > 0)
+            var sbInner = new StringBuilder();
+            foreach (var line in preprocessed.Lines)
             {
-                counter += innerUriCount;
+                if (line.StartsWith(Global.InnerUriProtocol, StringComparison.OrdinalIgnoreCase))
+                {
+                    sbInner.AppendLine(line);
+                }
             }
-            else
+
+            if (sbInner.Length > 0)
             {
-                counter = innerUriCount;
+                var innerUriCount = await AddBatchServers4InnerUri(sbInner.ToString(), subid, isSub);
+                if (innerUriCount > 0)
+                {
+                    counter = counter > 0 ? counter + innerUriCount : innerUriCount;
+                }
             }
         }
 
@@ -1947,27 +2327,31 @@ public static class ConfigDbHandler
             await RemoveServers(lstOriSub.Where(item => item.IsSub).ToList());
         }
 
-        //Select active node
-        if (activeProfile != null)
+        if (activeProfile != null || lstOriSub != null)
         {
             var lstSub = await ConfigDbQuery.ProfileItems(subid);
-            var existItem = FindMatchedProfileItem(lstSub, activeProfile);
-            if (existItem != null)
-            {
-                await ConfigTextHandler.SetDefaultServerIndex(existItem.IndexId);
-            }
-        }
 
-        //Keep the last traffic statistics
-        if (lstOriSub != null)
-        {
-            var lstSub = await ConfigDbQuery.ProfileItems(subid);
-            foreach (var item in lstSub)
+            //Select active node
+            if (activeProfile != null)
             {
-                var existItem = FindMatchedProfileItem(lstOriSub, item);
+                var existItem = FindMatchedProfileItem(lstSub, activeProfile);
                 if (existItem != null)
                 {
-                    await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
+                    await ConfigTextHandler.SetDefaultServerIndex(existItem.IndexId);
+                }
+            }
+
+            //Keep the last traffic statistics
+            if (lstOriSub is { Count: > 0 } && lstSub is { Count: > 0 })
+            {
+                var oriIndex = new ProfileMatchIndex(lstOriSub);
+                foreach (var item in lstSub)
+                {
+                    var existItem = oriIndex.FindMatch(item);
+                    if (existItem != null)
+                    {
+                        await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
+                    }
                 }
             }
         }

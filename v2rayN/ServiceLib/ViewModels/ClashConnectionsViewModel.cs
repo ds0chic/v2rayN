@@ -62,7 +62,11 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
     public async Task RefreshConnections(List<ConnectionItem>? connections)
     {
         var dtNow = DateTime.Now;
+        var filter = HostFilter;
+        var hasFilter = filter.IsNotEmpty();
+        var filterHasDelimiter = hasFilter && filter.AsSpan().IndexOfAny(": ()") >= 0;
         var lstModel = new List<ClashConnectionModel>();
+
         foreach (var item in connections ?? [])
         {
             if (item.metadata == null)
@@ -70,28 +74,50 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
                 continue;
             }
             var dest = item.metadata.host.IsNullOrEmpty() ? item.metadata.destinationIP : item.metadata.host;
-            var hostSb = new StringBuilder();
-            hostSb.Append(dest);
-            hostSb.Append($":{item.metadata.destinationPort}");
-            if (!string.IsNullOrEmpty(item.metadata.sniffHost) &&
-                dest?.Equals(item.metadata.sniffHost, StringComparison.OrdinalIgnoreCase) == false)
+            var destPort = item.metadata.destinationPort;
+            var sniffHost = item.metadata.sniffHost;
+            var hasSniff = !string.IsNullOrEmpty(sniffHost)
+                && dest is not null
+                && !dest.Equals(sniffHost, StringComparison.OrdinalIgnoreCase);
+
+            string? host = null;
+            if (hasFilter)
             {
-                hostSb.Append($" ({item.metadata.sniffHost})");
-            }
-            var host = hostSb.ToString();
-            if (HostFilter.IsNotEmpty() && !host.Contains(HostFilter))
-            {
-                continue;
+                if (!filterHasDelimiter)
+                {
+                    var matched = (dest is not null && dest.Contains(filter, StringComparison.Ordinal))
+                        || (destPort is not null && destPort.Contains(filter, StringComparison.Ordinal))
+                        || (hasSniff && sniffHost!.Contains(filter, StringComparison.Ordinal));
+                    if (!matched)
+                    {
+                        continue;
+                    }
+                }
+                else
+                {
+                    host = hasSniff
+                        ? $"{dest}:{destPort} ({sniffHost})"
+                        : $"{dest}:{destPort}";
+                    if (!host.Contains(filter, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                }
             }
 
+            host ??= hasSniff
+                ? $"{dest}:{destPort} ({sniffHost})"
+                : $"{dest}:{destPort}";
+
+            var elapsed = dtNow - item.start;
             var model = new ClashConnectionModel
             {
                 Id = item.id,
                 Network = item.metadata.network,
                 Type = item.metadata.type,
                 Host = host,
-                Time = (dtNow - item.start).TotalSeconds < 0 ? 1 : (dtNow - item.start).TotalSeconds,
-                Elapsed = (dtNow - item.start).ToString(@"hh\:mm\:ss"),
+                Time = elapsed.TotalSeconds < 0 ? 1 : elapsed.TotalSeconds,
+                Elapsed = elapsed.ToString(@"hh\:mm\:ss"),
                 Chain = $"{item.rule} , {string.Join("->", item.chains ?? [])}",
                 ProcessPath = item.metadata.processPath,
             };

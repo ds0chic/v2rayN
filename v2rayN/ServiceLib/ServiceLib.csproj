@@ -2,6 +2,16 @@
 
 	<PropertyGroup>
 		<OutputType>Library</OutputType>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'win-x64'">x86_64-pc-windows-msvc</V2rayNFastRustTarget>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">aarch64-pc-windows-msvc</V2rayNFastRustTarget>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'linux-x64'">x86_64-unknown-linux-gnu</V2rayNFastRustTarget>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">aarch64-unknown-linux-gnu</V2rayNFastRustTarget>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64-apple-darwin</V2rayNFastRustTarget>
+		<V2rayNFastRustTarget Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">aarch64-apple-darwin</V2rayNFastRustTarget>
+		<V2rayNFastNativeFile Condition="$(RuntimeIdentifier.StartsWith('win'))">v2rayn_fast.dll</V2rayNFastNativeFile>
+		<V2rayNFastNativeFile Condition="$(RuntimeIdentifier.StartsWith('linux'))">libv2rayn_fast.so</V2rayNFastNativeFile>
+		<V2rayNFastNativeFile Condition="$(RuntimeIdentifier.StartsWith('osx'))">libv2rayn_fast.dylib</V2rayNFastNativeFile>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -102,5 +112,31 @@
     <ItemGroup>
         <ProjectReference Include="..\ServiceLib.UdpTest\ServiceLib.UdpTest.csproj" />
     </ItemGroup>
+
+	<ItemGroup Condition="'$(V2rayNFastRustTarget)' != '' And '$(V2rayNFastNativeFile)' != ''">
+		<None Include="..\v2rayn_fast\target\$(V2rayNFastRustTarget)\release\$(V2rayNFastNativeFile)"
+		      Condition="Exists('..\v2rayn_fast\target\$(V2rayNFastRustTarget)\release\$(V2rayNFastNativeFile)')"
+		      Link="$(V2rayNFastNativeFile)"
+		      CopyToOutputDirectory="PreserveNewest"
+		      CopyToPublishDirectory="Never" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(RuntimeIdentifier)' == ''">
+		<None Include="..\v2rayn_fast\target\release\v2rayn_fast.dll"
+		      Condition="$([MSBuild]::IsOSPlatform('Windows')) And Exists('..\v2rayn_fast\target\release\v2rayn_fast.dll')"
+		      Link="v2rayn_fast.dll"
+		      CopyToOutputDirectory="PreserveNewest"
+		      CopyToPublishDirectory="Never" />
+		<None Include="..\v2rayn_fast\target\release\libv2rayn_fast.so"
+		      Condition="$([MSBuild]::IsOSPlatform('Linux')) And Exists('..\v2rayn_fast\target\release\libv2rayn_fast.so')"
+		      Link="libv2rayn_fast.so"
+		      CopyToOutputDirectory="PreserveNewest"
+		      CopyToPublishDirectory="Never" />
+		<None Include="..\v2rayn_fast\target\release\libv2rayn_fast.dylib"
+		      Condition="$([MSBuild]::IsOSPlatform('OSX')) And Exists('..\v2rayn_fast\target\release\libv2rayn_fast.dylib')"
+		      Link="libv2rayn_fast.dylib"
+		      CopyToOutputDirectory="PreserveNewest"
+		      CopyToPublishDirectory="Never" />
+	</ItemGroup>
 
 </Project>

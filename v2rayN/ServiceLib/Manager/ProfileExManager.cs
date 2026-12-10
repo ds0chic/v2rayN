@@ -186,6 +186,17 @@ public class ProfileExManager
         return _dicProfileEx.TryGetValue(indexId, out var profileEx) ? profileEx.Sort : 0;
     }
 
+    public bool TryGet(string? indexId, out ProfileExItem? profileEx)
+    {
+        if (string.IsNullOrEmpty(indexId))
+        {
+            profileEx = null;
+            return false;
+        }
+
+        return _dicProfileEx.TryGetValue(indexId, out profileEx);
+    }
+
     public int GetMaxSort()
     {
         return _maxSort;

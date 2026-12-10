@@ -108,6 +108,23 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
 
             var (lstIpEndPoints, lstTcpConns) = Utils.GetActiveNetworkInfo();
+            var usedPorts = new HashSet<int>();
+            var listeningPorts = new HashSet<int>();
+            if (lstIpEndPoints is not null)
+            {
+                foreach (var ep in lstIpEndPoints)
+                {
+                    usedPorts.Add(ep.Port);
+                    listeningPorts.Add(ep.Port);
+                }
+            }
+            if (lstTcpConns is not null)
+            {
+                foreach (var conn in lstTcpConns)
+                {
+                    usedPorts.Add(conn.LocalEndPoint.Port);
+                }
+            }
 
             GenLog();
             _coreConfig.inbounds.Clear();
@@ -137,11 +154,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 var port = initPort;
                 for (var k = initPort; k < Global.MaxPort; k++)
                 {
-                    if (lstIpEndPoints?.FindIndex(_it => _it.Port == k) >= 0)
-                    {
-                        continue;
-                    }
-                    if (lstTcpConns?.FindIndex(_it => _it.LocalEndPoint.Port == k) >= 0)
+                    if (usedPorts.Contains(k))
                     {
                         continue;
                     }
@@ -152,7 +165,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 }
 
                 //Port In Used
-                if (lstIpEndPoints?.FindIndex(_it => _it.Port == port) >= 0)
+                if (listeningPorts.Contains(port))
                 {
                     continue;
                 }

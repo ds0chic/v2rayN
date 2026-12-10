@@ -118,7 +118,7 @@ public partial class CoreConfigSingboxService
                 _coreConfig.route.rules.Add(new()
                 {
                     action = "sniff",
-                    sniffer = BuildSniffers(_config.Inbound.First().DestOverride, context.RoutingItem)
+                    sniffer = BuildSniffers(_config.Inbound.First().DestOverride, GetRoutingRules())
                 });
                 if (!disableDnsHijack)
                 {
@@ -167,12 +167,12 @@ public partial class CoreConfigSingboxService
             var hostsDomains = new List<string>();
             if (rawDNSItem is not { Enabled: true })
             {
-                var userHostsMap = Utils.ParseHostsToDictionary(simpleDnsItem.Hosts);
-                hostsDomains.AddRange(userHostsMap.Select(kvp => kvp.Key));
+                var userHostsMap = GetUserHosts();
+                hostsDomains.AddRange(userHostsMap.Keys);
                 if (simpleDnsItem.UseSystemHosts == true)
                 {
-                    var systemHostsMap = Utils.GetSystemHosts();
-                    hostsDomains.AddRange(systemHostsMap.Select(kvp => kvp.Key));
+                    var systemHostsMap = GetSystemHosts();
+                    hostsDomains.AddRange(systemHostsMap.Keys);
                 }
             }
             if (hostsDomains.Count > 0)
@@ -261,8 +261,8 @@ public partial class CoreConfigSingboxService
             var ipRules = new List<RulesItem>();
             if (routing != null)
             {
-                var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet);
-                foreach (var item1 in rules ?? [])
+                var rules = GetRoutingRules();
+                foreach (var item1 in rules)
                 {
                     if (!item1.Enabled)
                     {
@@ -360,26 +360,40 @@ public partial class CoreConfigSingboxService
             {
                 return;
             }
-            item.OutboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
+            var outboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
             var rules = _coreConfig.route.rules;
 
             var rule = new Rule4Sbox();
-            if (item.OutboundTag == "block")
+            if (outboundTag == "block")
             {
                 rule.action = "reject";
             }
             else
             {
-                rule.outbound = item.OutboundTag;
+                rule.outbound = outboundTag;
             }
 
             if (item.Port.IsNotEmpty())
             {
-                var portRanges = item.Port.Split(',').Where(it => it.Contains('-')).Select(it => it.Replace("-", ":")).ToList();
-                var ports = item.Port.Split(',').Where(it => !it.Contains('-')).Select(it => it.ToInt()).ToList();
+                List<string>? portRanges = null;
+                List<int>? ports = null;
+                foreach (var range in item.Port.AsSpan().Split(','))
+                {
+                    var part = item.Port.AsSpan()[range];
+                    if (part.Contains('-'))
+                    {
+                        portRanges ??= [];
+                        portRanges.Add(part.ToString().Replace("-", ":"));
+                    }
+                    else
+                    {
+                        ports ??= [];
+                        ports.Add(int.TryParse(part, out var pVal) ? pVal : 0);
+                    }
+                }
 
-                rule.port_range = portRanges.Count > 0 ? portRanges : null;
-                rule.port = ports.Count > 0 ? ports : null;
+                rule.port_range = portRanges;
+                rule.port = ports;
             }
             if (item.Network.IsNotEmpty())
             {
@@ -387,19 +401,17 @@ public partial class CoreConfigSingboxService
             }
             if (item.Protocol?.Count > 0)
             {
-                rule.protocol = item.Protocol;
+                rule.protocol = [.. item.Protocol];
             }
             if (item.InboundTag?.Count >= 0)
             {
-                rule.inbound = item.InboundTag;
+                rule.inbound = [.. item.InboundTag];
             }
-            var rule1 = JsonUtils.DeepCopy(rule);
-            var rule2 = JsonUtils.DeepCopy(rule);
-            var rule3 = JsonUtils.DeepCopy(rule);
 
             var hasDomainIp = false;
             if (item.Domain?.Count > 0)
             {
+                var rule1 = rule.Clone();
                 var countDomain = 0;
                 foreach (var it in item.Domain)
                 {
@@ -417,13 +429,13 @@ public partial class CoreConfigSingboxService
 
             if (item.Ip?.Count > 0)
             {
+                var rule2 = rule.Clone();
                 var countIp = 0;
                 var negativeIpList = item.Ip.Where(it => it.StartsWith('!')).ToList();
                 if (negativeIpList.Count > 0)
                 {
                     var positiveIpList = item.Ip.Except(negativeIpList).ToList();
-                    var positiveRule = rule2;
-                    positiveRule = JsonUtils.DeepCopy(rule2);
+                    var positiveRule = rule2.Clone();
                     positiveRule.outbound = null;
                     positiveRule.action = null;
                     foreach (var it in positiveIpList)
@@ -475,9 +487,9 @@ public partial class CoreConfigSingboxService
 
             if (item.Process?.Count > 0)
             {
-                var ruleProcName = JsonUtils.DeepCopy(rule3);
+                var ruleProcName = rule.Clone();
                 ruleProcName.process_name ??= [];
-                var ruleProcPath = JsonUtils.DeepCopy(rule3);
+                var ruleProcPath = rule.Clone();
                 ruleProcPath.process_path ??= [];
                 foreach (var process in item.Process)
                 {
@@ -629,7 +641,7 @@ public partial class CoreConfigSingboxService
 
     private static readonly string[] SingboxSniffableProtocols = ["http", "tls", "quic", "stun", "bittorrent", "dtls", "ssh", "rdp", "ntp"];
 
-    private static List<string>? BuildSniffers(List<string>? destOverride, RoutingItem? routing)
+    private static List<string>? BuildSniffers(List<string>? destOverride, List<RulesItem>? rules)
     {
         if (destOverride is not { Count: > 0 })
         {
@@ -641,7 +653,6 @@ public partial class CoreConfigSingboxService
             return null;
         }
         // sing-box matches a protocol rule only on sniffed traffic, so a protocol used by an enabled routing rule must be sniffed too.
-        var rules = routing?.RuleSet.IsNullOrEmpty() == false ? JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) : null;
         foreach (var protocol in rules?.Where(r => r.Enabled).SelectMany(r => r.Protocol ?? []) ?? [])
         {
             if (SingboxSniffableProtocols.Contains(protocol) && !list.Contains(protocol))

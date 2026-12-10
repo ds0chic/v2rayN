@@ -19,6 +19,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     private readonly Dictionary<string, bool> _dicHeaderSort = new();
     private SpeedtestService? _speedtestService;
     private string? _pendingSelectIndexId;
+    private Dictionary<string, ProfileItemModel> _profileItemMap = new(StringComparer.Ordinal);
 
     #endregion private prop
 
@@ -281,7 +282,10 @@ public partial class ProfilesViewModel : MyReactiveObject
             NoticeManager.Instance.Enqueue(result.Delay);
             return;
         }
-        var item = ProfileItems.FirstOrDefault(it => it.IndexId == result.IndexId);
+        if (!Volatile.Read(ref _profileItemMap).TryGetValue(result.IndexId, out var item))
+        {
+            item = ProfileItems.FirstOrDefault(it => it.IndexId == result.IndexId);
+        }
         if (item == null)
         {
             return;
@@ -313,7 +317,11 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         try
         {
-            var item = ProfileItems.FirstOrDefault(it => it.IndexId == update.IndexId);
+            if (string.IsNullOrEmpty(update.IndexId)
+                || !Volatile.Read(ref _profileItemMap).TryGetValue(update.IndexId, out var item))
+            {
+                item = ProfileItems.FirstOrDefault(it => it.IndexId == update.IndexId);
+            }
             if (item != null)
             {
                 item.TodayDown = Utils.HumanFy(update.TodayDown);
@@ -361,7 +369,20 @@ public partial class ProfilesViewModel : MyReactiveObject
     {
         var lstModel = await GetProfileItemsEx(_config.SubIndexId, _serverFilter);
 
+        var map = new Dictionary<string, ProfileItemModel>(lstModel?.Count ?? 0, StringComparer.Ordinal);
+        if (lstModel is not null)
+        {
+            foreach (var model in lstModel)
+            {
+                if (!string.IsNullOrEmpty(model.IndexId))
+                {
+                    map.TryAdd(model.IndexId, model);
+                }
+            }
+        }
+
         ProfileItems.ReplaceRange(lstModel ?? []);
+        Volatile.Write(ref _profileItemMap, map);
         if (lstModel?.Count > 0)
         {
             ProfileItemModel? selected = null;
@@ -400,39 +421,57 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         await ConfigTextHandler.SetDefaultServer(lstModel);
 
-        var lstServerStat = (_config.GuiItem.EnableStatistics ? StatisticsManager.Instance.ServerStat : null) ?? [];
-        var lstProfileExs = await ProfileExManager.Instance.GetProfileExs();
-        lstModel = (from t in lstModel
-                    join t2 in lstServerStat on t.IndexId equals t2.IndexId into t2b
-                    from t22 in t2b.DefaultIfEmpty()
-                    join t3 in lstProfileExs on t.IndexId equals t3.IndexId into t3b
-                    from t33 in t3b.DefaultIfEmpty()
-                    select new ProfileItemModel
-                    {
-                        IndexId = t.IndexId,
-                        ConfigType = t.ConfigType,
-                        Remarks = t.Remarks,
-                        Address = t.Address,
-                        Port = t.Port,
-                        //Security = t.Security,
-                        Network = t.Network,
-                        StreamSecurity = t.StreamSecurity,
-                        Subid = t.Subid,
-                        SubRemarks = t.SubRemarks,
-                        IsActive = t.IndexId == _config.IndexId,
-                        Sort = t33?.Sort ?? 0,
-                        Delay = t33?.Delay ?? 0,
-                        Speed = t33?.Speed ?? 0,
-                        DelayVal = t33?.Delay != 0 ? $"{t33?.Delay}" : string.Empty,
-                        SpeedVal = t33?.Speed > 0 ? $"{t33?.Speed}" : t33?.Message ?? string.Empty,
-                        IpInfo = t33?.IpInfo ?? string.Empty,
-                        TodayDown = t22 == null ? "" : Utils.HumanFy(t22.TodayDown),
-                        TodayUp = t22 == null ? "" : Utils.HumanFy(t22.TodayUp),
-                        TotalDown = t22 == null ? "" : Utils.HumanFy(t22.TotalDown),
-                        TotalUp = t22 == null ? "" : Utils.HumanFy(t22.TotalUp)
-                    }).OrderBy(t => t.Sort).ToList();
+        Dictionary<string, ServerStatItem>? statMap = null;
+        if (_config.GuiItem.EnableStatistics && StatisticsManager.Instance.ServerStat is { Count: > 0 } stats)
+        {
+            statMap = new Dictionary<string, ServerStatItem>(stats.Count, StringComparer.Ordinal);
+            foreach (var s in stats)
+            {
+                if (!string.IsNullOrEmpty(s.IndexId))
+                {
+                    statMap.TryAdd(s.IndexId, s);
+                }
+            }
+        }
 
-        return lstModel;
+        var profileExMgr = ProfileExManager.Instance;
+        var activeIndexId = _config.IndexId;
+        var projected = new List<ProfileItemModel>(lstModel.Count);
+        foreach (var t in lstModel)
+        {
+            profileExMgr.TryGet(t.IndexId, out var t33);
+            ServerStatItem? t22 = null;
+            statMap?.TryGetValue(t.IndexId, out t22);
+
+            var delay = t33?.Delay ?? 0;
+            var speed = t33?.Speed ?? 0;
+            projected.Add(new ProfileItemModel
+            {
+                IndexId = t.IndexId,
+                ConfigType = t.ConfigType,
+                Remarks = t.Remarks,
+                Address = t.Address,
+                Port = t.Port,
+                Network = t.Network,
+                StreamSecurity = t.StreamSecurity,
+                Subid = t.Subid,
+                SubRemarks = t.SubRemarks,
+                IsActive = t.IndexId == activeIndexId,
+                Sort = t33?.Sort ?? 0,
+                Delay = delay,
+                Speed = speed,
+                DelayVal = delay != 0 ? $"{delay}" : string.Empty,
+                SpeedVal = speed > 0 ? $"{speed}" : t33?.Message ?? string.Empty,
+                IpInfo = t33?.IpInfo ?? string.Empty,
+                TodayDown = t22 == null ? "" : Utils.HumanFy(t22.TodayDown),
+                TodayUp = t22 == null ? "" : Utils.HumanFy(t22.TodayUp),
+                TotalDown = t22 == null ? "" : Utils.HumanFy(t22.TotalDown),
+                TotalUp = t22 == null ? "" : Utils.HumanFy(t22.TotalUp),
+            });
+        }
+
+        projected.Sort(static (a, b) => a.Sort.CompareTo(b.Sort));
+        return projected;
     }
 
     #endregion Servers && Groups
@@ -518,6 +557,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (lstSelected.Count == ProfileItems.Count)
         {
             ProfileItems.Clear();
+            Volatile.Write(ref _profileItemMap, new Dictionary<string, ProfileItemModel>(StringComparer.Ordinal));
         }
         await RefreshServers();
         if (exists)

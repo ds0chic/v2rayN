@@ -45,6 +45,14 @@ public class JsonUtils
         TypeInfoResolver = AppJsonContext.Default,
     };
 
+    private static readonly JsonSerializerOptions _camelCaseSerializeOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        TypeInfoResolver = AppJsonContext.Default,
+    };
+
     private static readonly JsonDocumentOptions _defaultDocumentOptions = new()
     {
         CommentHandling = JsonCommentHandling.Skip,
@@ -155,14 +163,7 @@ public class JsonUtils
             {
                 return result;
             }
-            var options = new JsonSerializerOptions
-            {
-                WriteIndented = true,
-                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                TypeInfoResolver = AppJsonContext.Default,
-            };
-            result = JsonSerializer.Serialize(obj, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+            result = JsonSerializer.Serialize(obj, (JsonTypeInfo<T>)_camelCaseSerializeOptions.GetTypeInfo(typeof(T)));
         }
         catch (Exception ex)
         {
@@ -192,8 +193,7 @@ public class JsonUtils
         var array = new JsonArray();
         foreach (var value in values)
         {
-            var valueNode = JsonSerializer.SerializeToNode(value, (JsonTypeInfo<string>)_defaultSerializeOptions.GetTypeInfo(typeof(string)));
-            array.Add(valueNode);
+            array.Add((JsonNode?)JsonValue.Create(value));
         }
         return array;
     }

@@ -66,7 +66,7 @@ public partial class CoreConfigSingboxService
 
         if (simpleDnsItem.UseSystemHosts == true)
         {
-            var systemHosts = Utils.GetSystemHosts();
+            var systemHosts = GetSystemHosts();
             if (systemHosts is { Count: > 0 })
             {
                 foreach (var host in systemHosts)
@@ -76,7 +76,7 @@ public partial class CoreConfigSingboxService
             }
         }
 
-        foreach (var kvp in Utils.ParseHostsToDictionary(simpleDnsItem.Hosts))
+        foreach (var kvp in GetUserHosts())
         {
             // only allow full match
             // like example.com and full:example.com,
@@ -187,7 +187,7 @@ public partial class CoreConfigSingboxService
             },
         ]);
 
-        foreach (var kvp in Utils.ParseHostsToDictionary(simpleDnsItem.Hosts))
+        foreach (var kvp in GetUserHosts())
         {
             var predefined = kvp.Value.First();
             if (predefined.IsNullOrEmpty())
@@ -306,7 +306,7 @@ public partial class CoreConfigSingboxService
         var remoteDnsList = _coreConfig.dns.servers
             .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
 
-        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
+        var rules = GetRoutingRules();
         var expectedIPCidr = new HashSet<string>();
         var expectedIPsRegions = new HashSet<string>();
         var regionName = string.Empty;
@@ -370,7 +370,7 @@ public partial class CoreConfigSingboxService
                     if (regionGeosite.Count > 0)
                     {
                         rule.geosite.RemoveAll(regionGeosite.Contains);
-                        rule4ExpectedIPs = JsonUtils.DeepCopy(rule);
+                        rule4ExpectedIPs = rule.Clone();
                         rule4ExpectedIPs.geosite = regionGeosite;
                     }
                     if (rule.geosite?.Count > 0
@@ -425,7 +425,7 @@ public partial class CoreConfigSingboxService
             {
                 if (simpleDnsItem.FakeIP == true && simpleDnsItem.GlobalFakeIp == false)
                 {
-                    var rule4Fake = JsonUtils.DeepCopy(rule);
+                    var rule4Fake = rule.Clone();
                     rule4Fake.server = Global.SingboxFakeDNSTag;
                     rule4Fake.query_type = new List<int>
                     {
@@ -467,7 +467,7 @@ public partial class CoreConfigSingboxService
             foreach (var dnsServer in dnsList)
             {
                 var dnsServerTag = dnsServer.tag;
-                var evaluateRule = JsonUtils.DeepCopy(rule);
+                var evaluateRule = rule.Clone();
                 evaluateRule.action = "evaluate";
                 // Maybe rule index is better than id? Not sure, but id is unique, so use id for now.
                 var evaluateTag = $"{dnsServerTag}-{item.Id}";
@@ -491,7 +491,7 @@ public partial class CoreConfigSingboxService
             foreach (var dnsServer in dnsList)
             {
                 var dnsServerTag = dnsServer.tag;
-                var evaluateRule = JsonUtils.DeepCopy(rule);
+                var evaluateRule = rule.Clone();
                 evaluateRule.action = "evaluate";
                 // Maybe rule index is better than id? Not sure, but id is unique, so use id for now.
                 var evaluateTag = $"{dnsServerTag}-{item.Id}";
@@ -701,7 +701,7 @@ public partial class CoreConfigSingboxService
         {
             return false;
         }
-        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
+        var rules = GetRoutingRules();
 
         var lastRule = rules.LastOrDefault(it => it.Enabled && it.RuleType != ERuleType.DNS);
         if (RoutingRuleUtils.IsCatchAllRule(lastRule))

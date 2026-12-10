@@ -11,6 +11,9 @@ public static class ClashApiSecret
     private static readonly string _generated = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private static volatile string _active = _generated;
 
+    /// <summary>Per-process default generated secret when a custom mihomo config defines no user secret.</summary>
+    internal static string Generated => _generated;
+
     /// <summary>Secret that Clash API requests must present for the most recently generated core config.</summary>
     public static string Active => _active;
 
