@@ -1,6 +1,6 @@
 namespace ServiceLib.Services;
 
-public partial class UpdateService(DownloadService downloadService, Config config, Func<bool, string, Task> updateFunc)
+public class UpdateService(DownloadService downloadService, Config config, Func<bool, string, Task> updateFunc)
 {
     private readonly Config? _config = config;
     private readonly Func<bool, string, Task>? _updateFunc = updateFunc;
@@ -215,6 +215,11 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<UpdateResult> CheckUpdateAsync(ECoreType type, bool preRelease, CancellationToken cancellationToken = default)
     {
+        if (type == ECoreType.v2rayN && !CoreInfoManager.Instance.IsCheckUpdateSupported(type))
+        {
+            return new UpdateResult(false, ResUI.MsgNotSupport);
+        }
+
         try
         {
             var result = await GetRemoteVersion(ReleaseSource, type, preRelease, cancellationToken);
@@ -261,55 +266,21 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         {
             case EGitHubReleaseStage.LatestRedirect:
                 return string.Format(ResUI.MsgCheckUpdateViaLatest, progress.CoreType);
+
             case EGitHubReleaseStage.ReleasesApi:
                 return string.Format(ResUI.MsgCheckUpdateViaApi, progress.CoreType);
+
             case EGitHubReleaseStage.ReleasesApiFailed:
                 return string.Format(ResUI.MsgCheckUpdateViaApiFailed, progress.CoreType);
+
             case EGitHubReleaseStage.GitRefs:
                 return string.Format(ResUI.MsgCheckUpdateViaGitRefs, progress.CoreType);
+
             case EGitHubReleaseStage.GitRefsFailed:
                 return string.Format(ResUI.MsgCheckUpdateViaGitRefsFailed, progress.CoreType);
+
             default:
                 return string.Empty;
-        }
-    }
-
-    [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
-    private static partial Regex SemVerRegex();
-
-    private async Task<SemanticVersion> GetCoreVersion(ECoreType type, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var coreInfo = CoreInfoManager.Instance.GetCoreInfo(type);
-            var filePath = string.Empty;
-            foreach (var name in coreInfo.CoreExes)
-            {
-                var vName = Utils.GetBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
-                if (File.Exists(vName))
-                {
-                    filePath = vName;
-                    break;
-                }
-            }
-
-            if (!File.Exists(filePath))
-            {
-                var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
-                //ShowMsg(true, msg);
-                return SemanticVersion.Zero;
-            }
-
-            var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
-            var echo = result ?? "";
-            var version = SemVerRegex().Match(echo).Groups["version"].Value;
-            return SemanticVersion.ParseOrZero(version);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-            await UpdateFunc(false, ex.Message);
-            return SemanticVersion.Zero;
         }
     }
 
@@ -330,7 +301,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                 case ECoreType.v2fly_v5:
                 case ECoreType.mihomo:
                     {
-                        curVersion = await GetCoreVersion(type, cancellationToken);
+                        curVersion = await CoreInfoManager.Instance.GetCoreVersionOrZero(type, cancellationToken);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version);
                         break;
@@ -338,7 +309,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
                 case ECoreType.sing_box:
                     {
-                        curVersion = await GetCoreVersion(type, cancellationToken);
+                        curVersion = await CoreInfoManager.Instance.GetCoreVersionOrZero(type, cancellationToken);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version, version.ToString().RemovePrefix("v"));
                         break;
@@ -372,53 +343,51 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<string?> GetUrlFromCore(CoreInfo? coreInfo)
     {
+        string? url;
         if (Utils.IsWindows())
         {
-            var url = RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlWinArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlWin64,
                 _ => null,
             };
 
-            if (coreInfo?.CoreType != ECoreType.v2rayN)
-            {
-                return url;
-            }
-
             //Check for avalonia desktop windows version
-            if (File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
+            if (coreInfo?.CoreType == ECoreType.v2rayN
+                && File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
             {
                 url = url?.Replace(".zip", "-desktop.zip");
             }
-
-#if V2RAYN_IS_AOT
-            url = url?.Replace(".zip", "-aot.zip");
-#endif
-
-            return url;
         }
         else if (Utils.IsLinux())
         {
-            return RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.Arm64 => coreInfo?.DownloadUrlLinuxArm64,
-                Architecture.RiscV64 => coreInfo?.DownloadUrlLinuxRiscV64,
-                Architecture.LoongArch64 => coreInfo?.DownloadUrlLinuxLoong64,
-                Architecture.X64 => coreInfo?.DownloadUrlLinux64,
-                _ => null,
-            };
+            url = coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {
-            return RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlOSXArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlOSX64,
                 _ => null,
             };
         }
-        return await Task.FromResult("");
+        else
+        {
+            return await Task.FromResult("");
+        }
+
+        if (coreInfo?.CoreType != ECoreType.v2rayN)
+        {
+            return url;
+        }
+
+#if V2RAYN_IS_AOT
+        url = url?.Replace(".zip", "-aot.zip");
+#endif
+
+        return url;
     }
 
     #endregion CheckUpdate private
@@ -510,7 +479,8 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         [
             .. geoipFiles.Distinct().Select(f => (type: "geoip", file: f))
                 .Concat(geoSiteFiles.Distinct().Select(f => (type: "geosite", file: f)))
-                .Select(item => GetSrsFileRequest(item.type, item.file)),
+                .Select(item => GetSrsFileRequest(item.type, item.file))
+                .OfType<FileDownloadRequest>(),
         ];
     }
 
@@ -523,7 +493,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
         foreach (var item in items)
         {
-            if (item.StartsWith(prefix))
+            if (!string.IsNullOrEmpty(item) && item.StartsWith(prefix))
             {
                 output.Add(item.Substring(prefix.Length));
             }
@@ -571,14 +541,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
     }
 
-    private FileDownloadRequest GetSrsFileRequest(string type, string srsName)
+    private FileDownloadRequest? GetSrsFileRequest(string type, string srsName)
     {
-        var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
+        if (!SrsFileHelper.TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath))
+        {
+            Logging.SaveLog(_tag, new InvalidDataException($"Skipping unsafe SRS rule-set name '{srsName}' for type '{type}'."));
+            return null;
+        }
+
+        var srsUrl = string.IsNullOrEmpty(_config?.RoutingBasicItem?.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
                         : _config.RoutingBasicItem.SrsSourceUrl;
 
         var fileName = $"{type}-{srsName}.srs";
-        var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);
         var url = string.Format(srsUrl, type, $"{type}-{srsName}", srsName);
 
         return new FileDownloadRequest()

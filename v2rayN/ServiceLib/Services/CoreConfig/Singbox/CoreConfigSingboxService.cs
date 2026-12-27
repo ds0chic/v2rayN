@@ -205,7 +205,8 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             ApplyOutboundBindInterface();
             ApplyOutboundSendThrough();
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            ret.Data = ApplyCustomOutboundReplace(coreConfigObject);
             return ret;
         }
         catch (Exception ex)
@@ -267,7 +268,8 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            ret.Data = ApplyCustomOutboundReplace(coreConfigObject);
             return ret;
         }
         catch (Exception ex)
@@ -279,4 +281,19 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
     }
 
     #endregion public gen function
+
+    private string ApplyFinalConfigModifiers()
+    {
+        ApplyOutboundBindInterface();
+        ApplyOutboundSendThrough();
+
+        var coreConfigObject = ApplyCompatPatch();
+
+        coreConfigObject = ApplyCustomOutboundReplace(coreConfigObject);
+
+        coreConfigObject = ApplyFullConfigTemplate(coreConfigObject);
+
+        return JsonUtils.Serialize(coreConfigObject);
+    }
+
 }

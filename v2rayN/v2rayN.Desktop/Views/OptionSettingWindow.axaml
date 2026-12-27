@@ -295,70 +295,6 @@
 
                         <Border Classes="settingsGroup">
                             <StackPanel>
-                                <TextBlock Classes="settingsGroupTitle" Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                            <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxProtocol}" />
-                                            <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipMux4Sbox}">
-                                                <TextBlock Text="i" />
-                                            </Border>
-                                        </StackPanel>
-                                        <Border Classes="coreBadge">
-                                            <TextBlock Text="sing-box" />
-                                        </Border>
-                                    </StackPanel>
-                                    <ComboBox
-                                        x:Name="cmbmux4SboxProtocol"
-                                        Grid.Column="1"
-                                        Width="200" />
-                                </Grid>
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4Ray}" />
-                                        <Border Classes="coreBadge">
-                                            <TextBlock Text="Xray" />
-                                        </Border>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="24,4,0,4">
-                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                        <TextBlock VerticalAlignment="Center" Text="{x:Static common:ForkText.MuxConcurrency}" />
-                                        <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipMux4RayConcurrency}">
-                                            <TextBlock Text="i" />
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBox
-                                        x:Name="txtmux4RayConcurrency"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        PlaceholderText="8" />
-                                </Grid>
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="24,4,0,4">
-                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                        <TextBlock VerticalAlignment="Center" Text="{x:Static common:ForkText.MuxXudpConcurrency}" />
-                                        <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipMux4RayXudpConcurrency}">
-                                            <TextBlock Text="i" />
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBox
-                                        x:Name="txtmux4RayXudpConcurrency"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        PlaceholderText="16" />
-                                </Grid>
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="24,4,0,4">
-                                    <TextBlock VerticalAlignment="Center" Text="{x:Static common:ForkText.MuxXudpProxyUdp443}" />
-                                    <ComboBox
-                                        x:Name="cmbmux4RayXudpProxyUDP443"
-                                        Grid.Column="1"
-                                        Width="200" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Classes="settingsGroup">
-                            <StackPanel>
                                 <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
                                     <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
                                         <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsHysteriaBandwidth}" />
@@ -1132,6 +1068,18 @@
                             <StackPanel>
                                 <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
                                     <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsRouteOnly}" />
+                                        <Border Classes="coreBadge">
+                                            <TextBlock Text="Xray" />
+                                        </Border>
+                                    </StackPanel>
+                                    <ToggleSwitch
+                                        x:Name="togXrayRouteOnly"
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
+                                    <StackPanel Orientation="Horizontal">
                                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
                                             <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsTunAutoRoute}" />
                                             <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipTunAutoRoute}">
@@ -1158,25 +1106,6 @@
                                     <ToggleSwitch
                                         x:Name="togStrictRoute"
                                         Grid.Column="1"
-                                        HorizontalAlignment="Left" />
-                                </Grid>
-                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                            <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsTunStack}" />
-                                            <Border Classes="infoDot" ToolTip.Tip="{x:Static common:ForkText.TipTunStack}">
-                                                <TextBlock Text="i" />
-                                            </Border>
-                                        </StackPanel>
-                                        <Border Classes="coreBadge">
-                                            <TextBlock Text="sing-box" />
-                                        </Border>
-                                    </StackPanel>
-                                    <ComboBox
-                                        x:Name="cmbStack"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        ToolTip.Tip="{x:Static resx:ResUI.TipXrayTunIneffective}"
                                         HorizontalAlignment="Left" />
                                 </Grid>
                                 <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
@@ -1229,6 +1158,13 @@
                                         Grid.Column="1"
                                         Width="200"
                                         ToolTip.Tip="{x:Static resx:ResUI.TipXrayTunIneffective}"
+                                        HorizontalAlignment="Left" />
+                                </Grid>
+                                <Grid ColumnDefinitions="300,Auto,*" Margin="0,4">
+                                    <TextBlock VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbBridge}" />
+                                    <ToggleSwitch
+                                        x:Name="togEnableBridge"
+                                        Grid.Column="1"
                                         HorizontalAlignment="Left" />
                                 </Grid>
                             </StackPanel>

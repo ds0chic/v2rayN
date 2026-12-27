@@ -81,6 +81,7 @@ public partial class App : Application
 
             if (OperatingSystem.IsMacOS())
             {
+                Window.KeyDownEvent.AddClassHandler<Window>(OnMacOSKeyDown, RoutingStrategies.Tunnel);
                 Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
             }
         }
@@ -102,7 +103,16 @@ public partial class App : Application
         app.Resources["STRING_MENU_DIALOG_NO"] = ResUI.TbCancel;
     }
 
-    #region MacOS Activation
+    #region MacOS
+
+    private static void OnMacOSKeyDown(Window window, KeyEventArgs e)
+    {
+        if (e.Key == Key.W && e.KeyModifiers == KeyModifiers.Meta)
+        {
+            e.Handled = true;
+            window.Close();
+        }
+    }
 
     private void OnMacOSActivated(object? sender, ActivatedEventArgs args)
     {
@@ -170,7 +180,7 @@ public partial class App : Application
         mainWindow.Focus();
     }
 
-    #endregion MacOS Activation
+    #endregion MacOS
 
     #region App Event
 

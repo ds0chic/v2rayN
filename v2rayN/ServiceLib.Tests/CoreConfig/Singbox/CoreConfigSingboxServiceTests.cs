@@ -3,61 +3,6 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 public class CoreConfigSingboxServiceTests
 {
     [Test]
-    public async Task GenerateClientConfigContent_TunWithEmptyStack_ShouldOmitStackFromJson()
-    {
-        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
-        config.TunModeItem.EnableTun = true;
-        config.TunModeItem.Stack = null;
-        CoreConfigTestFactory.BindAppManagerConfig(config);
-
-        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.sing_box);
-        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
-        {
-            IsTunEnabled = true,
-        };
-
-        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
-
-        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
-        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
-        var tun = cfg.inbounds.First(i => i.type == "tun");
-
-        await tun.stack.Should().BeNull();
-        await (config.TunModeItem.Stack == null || config.TunModeItem.Stack == "").Should().BeTrue();
-
-        var jsonStr = result.Data!.ToString();
-        var jsonDoc = System.Text.Json.JsonDocument.Parse(jsonStr);
-        var root = jsonDoc.RootElement;
-        var inbounds = root.GetProperty("inbounds");
-        var tunInbound = inbounds.EnumerateArray().First(i => i.GetProperty("type").GetString() == "tun");
-        await tunInbound.TryGetProperty("stack", out _).Should().BeFalse();
-    }
-
-    [Test]
-    public async Task GenerateClientConfigContent_TunWithExplicitStack_ShouldIncludeStackInJson()
-    {
-        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
-        config.TunModeItem.EnableTun = true;
-        config.TunModeItem.Stack = "system";
-        CoreConfigTestFactory.BindAppManagerConfig(config);
-
-        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.sing_box);
-        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
-        {
-            IsTunEnabled = true,
-        };
-
-        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
-
-        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
-        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
-        var tun = cfg.inbounds.First(i => i.type == "tun");
-
-        await tun.stack.Should().BeEqualTo("system");
-        await config.TunModeItem.Stack.Should().BeEqualTo("system");
-    }
-
-    [Test]
     public async Task GenerateClientConfigContent_SniffingWithDestOverride_ShouldApplySniffers()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);

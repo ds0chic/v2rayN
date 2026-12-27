@@ -153,19 +153,6 @@
                             Grid.Column="1"
                             Width="200"
                             Margin="{StaticResource Margin4}" />
-
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
-                        <ToggleSwitch
-                            x:Name="togmuxEnabled"
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
                     </Grid>
                 </Border>
                 <Border Grid.Row="2" IsVisible="{Binding #gridSs.IsVisible}" Classes="card" Padding="16,8">
@@ -210,19 +197,6 @@
                         <ToggleSwitch
                             x:Name="togUotEnabled3"
                             Grid.Row="3"
-                            Grid.Column="1"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
-
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
-                        <ToggleSwitch
-                            x:Name="togmuxEnabled3"
-                            Grid.Row="4"
                             Grid.Column="1"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Left" />
@@ -335,19 +309,6 @@
                             Width="400"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Left" />
-
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
-                        <ToggleSwitch
-                            x:Name="togmuxEnabled5"
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
                     </Grid>
                 </Border>
                 <Border Grid.Row="2" IsVisible="{Binding #gridTrojan.IsVisible}" Classes="card" Padding="16,8">
@@ -369,19 +330,6 @@
                             Grid.Column="1"
                             Width="400"
                             Margin="{StaticResource Margin4}" />
-
-                        <TextBlock
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
-                        <ToggleSwitch
-                            x:Name="togmuxEnabled6"
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left" />
                     </Grid>
                 </Border>
                 <Border Grid.Row="2" IsVisible="{Binding #gridHysteria2.IsVisible}" Classes="card" Padding="16,8">
@@ -903,11 +851,83 @@
                     </Grid>
                 </Border>
 
-                <Separator
-                    x:Name="sepa2"
-                    Grid.Row="3"
-                    Opacity="0"
-                    Margin="{StaticResource MarginTb8}" />
+                <StackPanel Grid.Row="3">
+                    <Border IsVisible="{Binding #gridMux.IsVisible}" Classes="card" Padding="16,8" Margin="0,8,0,0">
+                        <Grid x:Name="gridMux" ColumnDefinitions="300,*">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{StaticResource Margin4}"
+                                VerticalAlignment="Center"
+                                Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal">
+                                <StackPanel x:Name="stkMux4Ray" Margin="0,0,8,0" Orientation="Horizontal">
+                                    <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="Xray" />
+                                    <ToggleSwitch x:Name="togMux4Ray" Margin="{StaticResource Margin4}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel x:Name="stkMux4Box" Margin="0,0,4,0" Orientation="Horizontal">
+                                    <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="sing-box" />
+                                    <ToggleSwitch x:Name="togMux4Box" Margin="{StaticResource Margin4}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button
+                                    Margin="{StaticResource MarginLr4}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Classes="IconButton">
+                                    <Button.Content>
+                                        <PathIcon Data="{StaticResource SemiIconMore}">
+                                            <PathIcon.RenderTransform>
+                                                <RotateTransform Angle="90" />
+                                            </PathIcon.RenderTransform>
+                                        </PathIcon>
+                                    </Button.Content>
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <StackPanel Margin="{StaticResource Margin8}" Spacing="8">
+                                                <StackPanel x:Name="stkMuxSetting4Ray">
+                                                    <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Static resx:ResUI.TbSettingsMux4Ray}" />
+                                                    <Grid ColumnDefinitions="180,160" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                                        <TextBlock Grid.Row="0" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4RayConcurrency}" />
+                                                        <TextBox x:Name="txtMuxMaxInnerConns4Ray" Grid.Row="0" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="1" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4RayMaxReuseTimes}" />
+                                                        <TextBox x:Name="txtMuxMaxReuseTimes4Ray" Grid.Row="1" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="2" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4RayXudpConcurrency}" />
+                                                        <TextBox x:Name="txtMuxXudpMaxInnerConns4Ray" Grid.Row="2" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="3" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4RayXudpMaxReuseTimes}" />
+                                                        <TextBox x:Name="txtMuxXudpMaxReuseTimes4Ray" Grid.Row="3" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="4" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4RayXudpProxyUDP443}" />
+                                                        <ComboBox x:Name="cmbMuxXudpProxyUDP4434Ray" Grid.Row="4" Grid.Column="1" Margin="{StaticResource Margin4}" HorizontalAlignment="Stretch" />
+                                                    </Grid>
+                                                </StackPanel>
+                                                <StackPanel x:Name="stkMuxSetting4Box">
+                                                    <TextBlock Margin="{StaticResource Margin4}" VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Static resx:ResUI.TbSettingsMux4Sbox}" />
+                                                    <Grid ColumnDefinitions="180,160" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                                        <TextBlock Grid.Row="0" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxProtocol}" />
+                                                        <ComboBox x:Name="cmbMuxProtocol4Box" Grid.Row="0" Grid.Column="1" Margin="{StaticResource Margin4}" HorizontalAlignment="Stretch" />
+                                                        <TextBlock Grid.Row="1" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxMaxConnections}" />
+                                                        <TextBox x:Name="txtMuxMaxConnections4Box" Grid.Row="1" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="2" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxMinStreams}" />
+                                                        <TextBox x:Name="txtMuxMinStreams4Box" Grid.Row="2" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="3" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxMaxStreams}" />
+                                                        <TextBox x:Name="txtMuxMaxStreams4Box" Grid.Row="3" Grid.Column="1" Margin="{StaticResource Margin4}" />
+                                                        <TextBlock Grid.Row="4" Grid.Column="0" Margin="{StaticResource Margin4}" VerticalAlignment="Center" Text="{x:Static resx:ResUI.TbSettingsMux4SboxPadding}" />
+                                                        <ToggleSwitch x:Name="togMuxPadding4Box" Grid.Row="4" Grid.Column="1" Margin="{StaticResource Margin4}" HorizontalAlignment="Left" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Separator
+                        x:Name="sepa2"
+                        Opacity="0"
+                        Margin="{StaticResource MarginTb8}" />
+                </StackPanel>
 
                 <Border Grid.Row="4" IsVisible="{Binding #gridTransport.IsVisible}" Classes="card" Padding="16,8">
                     <Grid

@@ -29,7 +29,7 @@ public static class ForkRoutingUpgrade
             .Append(string.Join(',', r.Protocol ?? [])).Append('|')
             .Append(string.Join(',', r.Domain ?? [])).Append('|')
             .Append(string.Join(',', r.Ip ?? [])).Append('|')
-            .Append(r.Type).Append('|')
+            .Append('|')
             .Append(string.Join(',', r.InboundTag ?? [])).Append('|')
             .Append(string.Join(',', r.Process ?? [])).Append('|')
             .Append(r.RuleType).Append('|')

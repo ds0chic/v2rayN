@@ -1,3 +1,5 @@
+using CliWrap;
+using CliWrap.Exceptions;
 using Microsoft.Win32;
 
 namespace ServiceLib.Common;
@@ -56,21 +58,19 @@ internal static class WindowsUtils
 
     public static async Task RemoveTunDevice()
     {
+        const int errorNoSuchDevInst = unchecked((int)0xE000020B); // SetupAPI ERROR_NO_SUCH_DEVINST
         var tunNameList = new List<string> { "wintunsingbox_tun", "xray_tun" };
         foreach (var tunName in tunNameList)
         {
             try
             {
-                if (!await IsTunDevicePresent(tunName))
-                {
-                    continue;
-                }
-
                 var guid = GetTunDeviceGuid(tunName);
-                var pnpUtilPath = @"C:\Windows\System32\pnputil.exe";
-                var arg = $$""" /remove-device  "SWD\Wintun\{{{guid}}}" """;
+                var pnpUtilPath = Path.Combine(Environment.SystemDirectory, "pnputil.exe");
+                var deviceId = $@"SWD\Wintun\{guid:B}";
 
-                _ = await Utils.GetCliWrapOutput(pnpUtilPath, arg);
+                await Cli.Wrap(pnpUtilPath)
+                    .WithArguments(["/remove-device", deviceId])
+                    .ExecuteAsync();
 
                 var stopTime = DateTime.UtcNow.AddSeconds(3);
                 while (DateTime.UtcNow < stopTime)
@@ -86,6 +86,10 @@ internal static class WindowsUtils
                 {
                     Logging.SaveLog($"TUN device {tunName} still present after removal");
                 }
+            }
+            catch (CommandExecutionException ex) when (ex.ExitCode == errorNoSuchDevInst)
+            {
+                // Both cores are checked, so one of the devices may already be absent.
             }
             catch (Exception ex)
             {

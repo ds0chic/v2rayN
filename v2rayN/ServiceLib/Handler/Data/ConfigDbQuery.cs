@@ -7,6 +7,14 @@ public class ConfigDbQuery
         return await SQLiteHelper.Instance.TableAsync<SubItem>().OrderBy(t => t.Sort).ToListAsync();
     }
 
+    public static async Task<List<SubItem>?> SubscriptionSubItems()
+    {
+        return await SQLiteHelper.Instance.TableAsync<SubItem>()
+            .Where(t => t.SubItemType == ESubItemType.Subscription)
+            .OrderBy(t => t.Sort)
+            .ToListAsync();
+    }
+
     public static async Task<SubItem?> GetSubItem(string? subid)
     {
         return await SQLiteHelper.Instance.TableAsync<SubItem>().FirstOrDefaultAsync(t => t.Id == subid);
@@ -31,7 +39,7 @@ public class ConfigDbQuery
 
     public static async Task<List<ProfileItemModel>?> ProfileModels(string subid, string filter)
     {
-        var sql = @$"select a.IndexId
+        var sql = @"select a.IndexId
                            ,a.ConfigType
                            ,a.Remarks
                            ,a.Address
@@ -51,10 +59,6 @@ public class ConfigDbQuery
         }
         if (filter.IsNotEmpty())
         {
-            if (filter.Contains('\''))
-            {
-                filter = filter.Replace("'", "");
-            }
             var likeArg = "%" + filter.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
             sql += " and (a.remarks like ? escape '\\' or a.address like ? escape '\\') ";
             args.Add(likeArg);

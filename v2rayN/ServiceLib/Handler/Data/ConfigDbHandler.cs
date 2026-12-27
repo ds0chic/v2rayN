@@ -49,7 +49,6 @@ public static class ConfigDbHandler
             item.ShortId = profileItem.ShortId;
             item.SpiderX = profileItem.SpiderX;
             item.Mldsa65Verify = profileItem.Mldsa65Verify;
-            item.MuxEnabled = profileItem.MuxEnabled;
             item.Cert = profileItem.Cert;
             item.CertSha = profileItem.CertSha;
             item.EchConfigList = profileItem.EchConfigList;
@@ -57,6 +56,7 @@ public static class ConfigDbHandler
             item.Finalmask = profileItem.Finalmask;
             item.ProtoExtra = profileItem.ProtoExtra;
             item.TransportExtra = profileItem.TransportExtra;
+            item.MuxExtra = profileItem.MuxExtra;
         }
 
         var ret = item.ConfigType switch
@@ -804,6 +804,7 @@ public static class ConfigDbHandler
         {
             return -1;
         }
+
         Enum.TryParse(colName, true, out EServerColName name);
         var needStats = name is EServerColName.TodayDown
             or EServerColName.TodayUp
@@ -842,6 +843,8 @@ public static class ConfigDbHandler
                 Port = t.Port,
                 Network = t.Network,
                 StreamSecurity = t.StreamSecurity,
+                Subid = t.Subid,
+                SubRemarks = t.SubRemarks,
                 Delay = t33?.Delay ?? 0,
                 Speed = t33?.Speed ?? 0,
                 Sort = t33?.Sort ?? 0,
@@ -866,7 +869,7 @@ public static class ConfigDbHandler
                 EServerColName.DelayVal => lstProfile.OrderBy(t => t.Delay).ToList(),
                 EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderBy(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderBy(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderBy(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderBy(t => t.TotalDown).ToList(),
@@ -887,7 +890,7 @@ public static class ConfigDbHandler
                 EServerColName.DelayVal => lstProfile.OrderByDescending(t => t.Delay).ToList(),
                 EServerColName.SpeedVal => lstProfile.OrderByDescending(t => t.Speed).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderByDescending(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderByDescending(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderByDescending(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderByDescending(t => t.TotalDown).ToList(),
@@ -1005,6 +1008,30 @@ public static class ConfigDbHandler
         await RemoveServers(lstRemove);
 
         return new Tuple<int, int>(lstProfile.Count, lstKeep.Count);
+    }
+
+    /// <summary>
+    /// Remove insecure profiles in a group, or all groups when subId is empty.
+    /// </summary>
+    /// <returns>Number of removed profiles, or -1 if the operation fails.</returns>
+    public static async Task<int> RemoveInsecureServers(string subId)
+    {
+        var profiles = await ConfigDbQuery.ProfileItems(subId);
+        if (profiles is null)
+        {
+            return -1;
+        }
+
+        var matches = profiles
+            .Where(item => InsecureNodeChecker.IsInsecure(
+                item, AppManager.Instance.GetCoreType(item, item.ConfigType)))
+            .ToList();
+
+        if (matches.Count > 0 && await RemoveServers(matches) != 0)
+        {
+            return -1;
+        }
+        return matches.Count;
     }
 
     /// <summary>
@@ -1377,9 +1404,9 @@ public static class ConfigDbHandler
             {
                 return 0;
             }
-            if (item.ConfigType == EConfigType.Custom)
+            if (item.ConfigType is EConfigType.Custom or EConfigType.Outbound)
             {
-                File.Delete(Utils.GetConfigPath(item.Address));
+                FileUtils.DeleteConfigFile(item.Address);
             }
 
             await SQLiteHelper.Instance.DeleteAsync(item);
@@ -2351,6 +2378,13 @@ public static class ConfigDbHandler
                     if (existItem != null)
                     {
                         await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
+                        // The statistics lookup can match by name alone. Only restore local Mux settings for the same node.
+                        if (item.IsSub && existItem.IsSub && item.MuxExtra.IsNullOrEmpty()
+                            && existItem.MuxExtra.IsNotEmpty() && CompareProfileItem(existItem, item, true))
+                        {
+                            item.MuxExtra = existItem.MuxExtra;
+                            await SQLiteHelper.Instance.UpdateAsync(item);
+                        }
                     }
                 }
             }
@@ -2479,15 +2513,15 @@ public static class ConfigDbHandler
         var customProfile = await SQLiteHelper.Instance.TableAsync<ProfileItem>().Where(t => t.Subid == subid && (t.ConfigType == EConfigType.Custom || t.ConfigType == EConfigType.Outbound)).ToListAsync();
         if (isSub)
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where isSub = 1 and subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where isSub = 1 and subid = ?", subid);
         }
         else
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where subid = ?", subid);
         }
         foreach (var item in customProfile)
         {
-            File.Delete(Utils.GetConfigPath(item.Address));
+            FileUtils.DeleteConfigFile(item.Address);
         }
 
         return 0;
@@ -2682,10 +2716,17 @@ public static class ConfigDbHandler
                 }
             case EMove.Position:
                 {
-                    var removeItem = rules[index];
+                    if (pos < 0 || pos >= count)
+                    {
+                        return -1;
+                    }
+                    if (pos == index)
+                    {
+                        return 0;
+                    }
                     var item = JsonUtils.DeepCopy(rules[index]);
+                    rules.RemoveAt(index);
                     rules.Insert(pos, item);
-                    rules.Remove(removeItem);
                     break;
                 }
         }
@@ -2812,6 +2853,7 @@ public static class ConfigDbHandler
             item.Enabled = true;
             item.Sort = ++maxSort;
             item.Url = string.Empty;
+            item.RuleVersion = RoutingItem.CurrentRuleVersion;
 
             await AddBatchRoutingRules(item, ruleSetsString);
 
@@ -2837,28 +2879,8 @@ public static class ConfigDbHandler
         var ver = ForkRoutingUpgrade.Version;
         var items = await ConfigDbQuery.RoutingItems();
 
-        //TODO Temporary code to be removed later
-        var lockItem = items?.FirstOrDefault(t => t.Locked == true);
-        if (lockItem != null)
-        {
-            await ConfigDbHandler.RemoveRoutingItem(lockItem);
-            items = await ConfigDbQuery.RoutingItems();
-        }
-
         if (!blImportAdvancedRules && items.Count() > 0) // items.Count(u => u.Remarks.StartsWith(ver)) > 0)
         {
-            //migrate
-            //TODO Temporary code to be removed later
-            if (CurrentConfig.RoutingBasicItem.RoutingIndexId.IsNotEmpty())
-            {
-                var item = items.FirstOrDefault(t => t.Id == CurrentConfig.RoutingBasicItem.RoutingIndexId);
-                if (item != null)
-                {
-                    await SetDefaultRouting(item);
-                }
-                CurrentConfig.RoutingBasicItem.RoutingIndexId = string.Empty;
-            }
-
             await ForkRoutingUpgrade.UpgradeAsync(items); //fork: move unmodified V4- sets to V4V6-
             return 0;
         }
@@ -2871,6 +2893,7 @@ public static class ConfigDbHandler
             Url = string.Empty,
             Sort = maxSort + 1,
             DomainStrategy = ForkRoutingUpgrade.DomainStrategyFor("white"),
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item2, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "white"));
 
@@ -2881,6 +2904,7 @@ public static class ConfigDbHandler
             Url = string.Empty,
             Sort = maxSort + 2,
             DomainStrategy = ForkRoutingUpgrade.DomainStrategyFor("black"),
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item3, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "black"));
 
@@ -2891,6 +2915,7 @@ public static class ConfigDbHandler
             Url = string.Empty,
             Sort = maxSort + 3,
             DomainStrategy = ForkRoutingUpgrade.DomainStrategyFor("global"),
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item1, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global"));
 
@@ -3205,6 +3230,8 @@ public static class ConfigDbHandler
         await MigrateProfileExtraV2ToV3();
 
         await MigrateProfileTransportV3ToV4();
+
+        await MigrateProfileMuxExtra();
     }
 
     /// <summary>
@@ -3242,6 +3269,100 @@ public static class ConfigDbHandler
         }
     }
 
+    /// <summary>
+    /// Split legacy routing rules that matched domain, IP, and process conditions as alternatives.
+    /// </summary>
+    public static async Task MigrateRoutingRuleConditions()
+    {
+        try
+        {
+            var items = await ConfigDbQuery.RoutingItems();
+            foreach (var item in items ?? [])
+            {
+                if (item.RuleVersion >= RoutingItem.CurrentRuleVersion)
+                {
+                    continue;
+                }
+
+                var rules = item.RuleSet.IsNullOrEmpty()
+                      ? []
+                      : JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet);
+                if (rules is null)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new InvalidDataException($"Routing profile '{item.Remarks}' contains invalid rule data."));
+                    continue;
+                }
+
+                var migratedRules = new List<RulesItem>(rules.Count);
+                var splitCount = 0;
+                foreach (var rule in rules)
+                {
+                    var hasDomain = rule.Domain is { Count: > 0 };
+                    var hasIp = rule.Ip is { Count: > 0 };
+                    var hasProcess = rule.Process is { Count: > 0 };
+                    var conditionCount = (hasDomain ? 1 : 0) + (hasIp ? 1 : 0) + (hasProcess ? 1 : 0);
+
+                    if (rule.RuleType == ERuleType.DNS || conditionCount < 2)
+                    {
+                        migratedRules.Add(rule);
+                        continue;
+                    }
+
+                    var splitRules = new List<RulesItem>(conditionCount);
+                    if (hasDomain)
+                    {
+                        var domainRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        domainRule.Ip = null;
+                        domainRule.Process = null;
+                        splitRules.Add(domainRule);
+                    }
+                    if (hasIp)
+                    {
+                        var ipRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        ipRule.Domain = null;
+                        ipRule.Process = null;
+                        splitRules.Add(ipRule);
+                    }
+                    if (hasProcess)
+                    {
+                        var processRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        processRule.Domain = null;
+                        processRule.Ip = null;
+                        splitRules.Add(processRule);
+                    }
+
+                    for (var index = 1; index < splitRules.Count; index++)
+                    {
+                        splitRules[index].Id = Utils.GetGuid(false);
+                    }
+                    migratedRules.AddRange(splitRules);
+                    splitCount++;
+                }
+
+                if (splitCount > 0)
+                {
+                    item.RuleSet = JsonUtils.Serialize(migratedRules, false);
+                    item.RuleNum = migratedRules.Count;
+                }
+                item.RuleVersion = RoutingItem.CurrentRuleVersion;
+                if (await SaveRoutingItem(item) != 0)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new IOException($"Routing profile '{item.Remarks}' could not be saved."));
+                    continue;
+                }
+
+                if (splitCount > 0)
+                {
+                    Logging.SaveLog($"MigrateRoutingRuleConditions: {item.Remarks}, split {splitCount} rule(s)");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MigrateRoutingRuleConditions", ex);
+        }
+    }
+
     private static async Task MigrateProfileExtraV2ToV3()
     {
         const int pageSize = 100;
@@ -3254,7 +3375,7 @@ public static class ConfigDbHandler
                 $"AND ConfigType NOT IN ({(int)EConfigType.PolicyGroup}, {(int)EConfigType.ProxyChain}) " +
                 $"LIMIT {pageSize} OFFSET {offset}";
             var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
-            if (batch is null || batch.Count == 0)
+            if (batch is not { Count: > 0 })
             {
                 break;
             }
@@ -3504,7 +3625,7 @@ public static class ConfigDbHandler
             {
                 var extra = item.GetProtocolExtra();
 
-                extra = extra with { GroupType = nameof(item.ConfigType) };
+                extra = extra with { GroupType = item.ConfigType.ToString() };
                 groupItems.TryGetValue(item.IndexId, out var groupItem);
                 if (groupItem != null && !groupItem.NotHasChild())
                 {
@@ -3558,6 +3679,93 @@ public static class ConfigDbHandler
         if (items.Count > 0)
         {
             await SQLiteHelper.Instance.UpdateAllAsync(items);
+        }
+    }
+
+    private static async Task MigrateProfileMuxExtra()
+    {
+        const int pageSize = 100;
+        var offset = 0;
+
+        while (true)
+        {
+            var sql = $"SELECT * FROM ProfileItem " +
+                      $"WHERE MuxEnabled = 1 " +
+                      $"LIMIT {pageSize} OFFSET {offset}";
+            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
+            if (batch is not { Count: > 0 })
+            {
+                break;
+            }
+
+            var batchSuccessCount = await MigrateProfileMuxExtraSub(batch);
+
+            offset += batch.Count - batchSuccessCount;
+        }
+    }
+
+    private static async Task<int> MigrateProfileMuxExtraSub(List<ProfileItem> batch)
+    {
+        var config = CurrentConfig;
+        var updateProfileItems = new List<ProfileItem>();
+        foreach (var item in batch)
+        {
+            try
+            {
+                if (item.MuxEnabled != true)
+                {
+                    continue;
+                }
+                var xray = Global.XrayMuxSupportConfigType.Contains(item.ConfigType)
+                    ? new MuxExtraItem.XrayMuxItem
+                    {
+                        Enabled = true,
+                        MaxInnerConns = config.Mux4RayUIItem.MaxInnerConns,
+                        XudpMaxInnerConns = config.Mux4RayUIItem.XudpMaxInnerConns,
+                        XudpProxyUDP443 = config.Mux4RayUIItem.XudpProxyUDP443,
+                        MaxReuseTimes = config.Mux4RayUIItem.MaxReuseTimes,
+                        XudpMaxReuseTimes = config.Mux4RayUIItem.XudpMaxReuseTimes,
+                    }
+                    : null;
+                var singBox = Global.SingboxMuxSupportConfigType.Contains(item.ConfigType)
+                    ? new MuxExtraItem.SingBoxMuxItem
+                    {
+                        Enabled = true,
+                        Protocol = config.Mux4SboxUIItem.Protocol,
+                        MaxConnections = config.Mux4SboxUIItem.MaxConnections,
+                        MinStreams = config.Mux4SboxUIItem.MinStreams,
+                        MaxStreams = config.Mux4SboxUIItem.MaxStreams,
+                        Padding = config.Mux4SboxUIItem.Padding,
+                    }
+                    : null;
+                if (xray != null || singBox != null)
+                {
+                    item.SetMuxExtra(new MuxExtraItem { Xray = xray, SingBox = singBox });
+                }
+                item.MuxEnabled = null;
+                updateProfileItems.Add(item);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"MigrateProfileMuxExtra Error: {ex}");
+            }
+        }
+        if (updateProfileItems.Count > 0)
+        {
+            try
+            {
+                var count = await SQLiteHelper.Instance.UpdateAllAsync(updateProfileItems);
+                return count;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"MigrateProfileMuxExtra update error: {ex}");
+                return 0;
+            }
+        }
+        else
+        {
+            return 0;
         }
     }
 

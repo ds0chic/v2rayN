@@ -85,7 +85,7 @@ public partial class CoreConfigV2rayService
                     tunInbound.settings.autoOutboundsInterface = bindInterface;
                 }
                 tunInbound.sniffing = JsonUtils.DeepCopy(inbound.sniffing);
-                tunInbound.sniffing.routeOnly = true;
+                tunInbound.sniffing.routeOnly = _config.TunModeItem.XrayRouteOnly;
 
                 if (context.IsWindows && _config.TunModeItem.StrictRoute == true)
                 {
@@ -93,7 +93,7 @@ public partial class CoreConfigV2rayService
                 }
                 if (context.IsLinux)
                 {
-                    tunInbound.settings.autoSystemDnsToGateway = true;
+                    tunInbound.settings.autoSystemDnsToGateway = _config.TunModeItem.AutoSystemDnsToGateway;
                 }
 
                 if (_config.TunModeItem.RouteExcludeAddress is { Count: > 0 })
@@ -101,8 +101,10 @@ public partial class CoreConfigV2rayService
                     var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
                     var wholeInternetV6 = IPNetwork2.Parse("::/0");
 
-                    var excludeList = _config.TunModeItem.RouteExcludeAddress.Select(IPNetwork2.Parse)
-                        .Where(x => x != null).ToList();
+                    var excludeList = _config.TunModeItem.RouteExcludeAddress
+                        .Select(x => IPNetwork2.TryParse(x?.Trim(), out var net) ? net : null)
+                        .Where(x => x != null)
+                        .ToList();
 
                     var includeList = new List<IPNetwork2> { wholeInternet };
                     var includeListV6 = routeIPv6

@@ -26,7 +26,7 @@ public class AppManagerProfileModelsTests
         await Save(notUnderscore, subId, $"{token}Xa");
         await Save(percentHit, subId, $"{token}%b");
         await Save(notPercent, subId, $"{token}Zb");
-        await Save(quoteHit, subId, $"{token}its");
+        await Save(quoteHit, subId, $"{token}it's");
         await Save(otherSubHit, otherSub, $"{token}_a");
 
         var underscore = (await ConfigDbQuery.ProfileModels("", $"{token}_")).Select(t => t.IndexId).ToList();
@@ -40,7 +40,7 @@ public class AppManagerProfileModelsTests
         var percent = (await ConfigDbQuery.ProfileModels(subId, $"{token}%")).Select(t => t.IndexId).ToList();
         await string.Join(",", percent).Should().BeEqualTo(percentHit);
 
-        // Single quotes are stripped from the filter, as before: "it's" matches "its".
+        // Upstream #10840 parameterizes SQL so apostrophes match literally.
         var quote = (await ConfigDbQuery.ProfileModels(subId, $"{token}it's")).Select(t => t.IndexId).ToList();
         await string.Join(",", quote).Should().BeEqualTo(quoteHit);
     }

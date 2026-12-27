@@ -90,25 +90,17 @@ public partial class CoreConfigV2rayService
                 return;
             }
             var outboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
-            var port = item.Port.IsNullOrEmpty() ? null : item.Port;
-            var network = item.Network.IsNullOrEmpty() ? null : item.Network;
-            var protocol = item.Protocol is { Count: > 0 } ? item.Protocol : null;
-            var inboundTag = item.InboundTag is { Count: > 0 } ? item.InboundTag : null;
+            var port = item.Port.NullIfEmpty();
+            var network = item.Network.NullIfEmpty();
+            var protocol = item.Protocol.NullIfEmpty();
+            var inboundTag = item.InboundTag.NullIfEmpty();
+            var process = item.Process.NullIfEmpty();
+            var ip = item.Ip.NullIfEmpty();
 
-            RulesItem4Ray CreateBaseRule() => new()
-            {
-                type = "field",
-                outboundTag = outboundTag,
-                port = port,
-                network = network,
-                protocol = protocol is not null ? [.. protocol] : null,
-                inboundTag = inboundTag is not null ? [.. inboundTag] : null,
-            };
-
-            var hasDomainIp = false;
+            List<string>? domains = null;
             if (item.Domain is { Count: > 0 })
             {
-                var domains = new List<string>(item.Domain.Count);
+                domains = new List<string>(item.Domain.Count);
                 foreach (var d in item.Domain)
                 {
                     if (d.StartsWith('#'))
@@ -119,37 +111,32 @@ public partial class CoreConfigV2rayService
                         ? d.Replace(Global.RoutingRuleComma, ",")
                         : d);
                 }
-                if (domains.Count > 0)
+                if (domains.Count == 0)
                 {
-                    var it = CreateBaseRule();
-                    it.domain = domains;
-                    _coreConfig.routing.rules.Add(it);
+                    domains = null;
                 }
-                hasDomainIp = true;
             }
-            if (item.Ip is { Count: > 0 })
+
+            var hasDomainIpOrProcess = domains is { Count: > 0 }
+                || ip is { Count: > 0 }
+                || process is { Count: > 0 };
+            if (hasDomainIpOrProcess
+                || port.IsNotEmpty()
+                || protocol is { Count: > 0 }
+                || inboundTag is { Count: > 0 }
+                || network != null)
             {
-                var it = CreateBaseRule();
-                it.ip = [.. item.Ip];
-                _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
-            }
-            if (item.Process is { Count: > 0 })
-            {
-                var it = CreateBaseRule();
-                it.process = [.. item.Process];
-                _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
-            }
-            if (!hasDomainIp)
-            {
-                if (port.IsNotEmpty()
-                    || protocol is { Count: > 0 }
-                    || inboundTag is { Count: > 0 }
-                    || network != null)
+                _coreConfig.routing.rules.Add(new RulesItem4Ray
                 {
-                    _coreConfig.routing.rules.Add(CreateBaseRule());
-                }
+                    outboundTag = outboundTag,
+                    port = port,
+                    network = network,
+                    domain = domains,
+                    ip = ip is not null ? [.. ip] : null,
+                    protocol = protocol is not null ? [.. protocol] : null,
+                    inboundTag = inboundTag is not null ? [.. inboundTag] : null,
+                    process = process is not null ? [.. process] : null,
+                });
             }
         }
         catch (Exception ex)
@@ -205,7 +192,6 @@ public partial class CoreConfigV2rayService
 
         var finalRule = new RulesItem4Ray()
         {
-            type = "field",
             network = "tcp,udp",
             outboundTag = outboundTag,
         };

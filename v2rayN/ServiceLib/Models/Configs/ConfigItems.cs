@@ -144,15 +144,17 @@ public class TunModeItem
     public bool LastEnableTun { get; set; }
     public bool AutoRoute { get; set; } = true;
     public bool StrictRoute { get; set; } = true;
-    public string Stack { get; set; }
+    public bool XrayRouteOnly { get; set; } = true;
     public int Mtu { get; set; }
     public bool EnableIPv6Address { get; set; }
     public string IcmpRouting { get; set; }
     public bool EnableLegacyProtect { get; set; } = true;
+    public bool AutoSystemDnsToGateway { get; set; } = true;
     public string? DnsMode { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
     public string IPv6Address { get; set; }
+    public bool EnableBridge { get; set; }
 }
 
 public class SpeedTestItem
@@ -171,7 +173,6 @@ public class RoutingBasicItem
 {
     public string DomainStrategy { get; set; }
     public string DomainStrategy4Singbox { get; set; }
-    public string RoutingIndexId { get; set; }
     public string? GeoSourceUrl { get; set; }
     public string? SrsSourceUrl { get; set; }
     public string? RouteRulesTemplateSourceUrl { get; set; }
@@ -185,17 +186,21 @@ public class ColumnItem
     public int Index { get; set; }
 }
 
-public class Mux4RayItem
+public class Mux4RayUIItem
 {
-    public int? Concurrency { get; set; }
-    public int? XudpConcurrency { get; set; }
+    public int? MaxInnerConns { get; set; }
+    public int? XudpMaxInnerConns { get; set; }
     public string? XudpProxyUDP443 { get; set; }
+    public int? MaxReuseTimes { get; set; }
+    public int? XudpMaxReuseTimes { get; set; }
 }
 
-public class Mux4SboxItem
+public class Mux4SboxUIItem
 {
-    public string Protocol { get; set; }
-    public int MaxConnections { get; set; }
+    public string? Protocol { get; set; }
+    public int? MaxConnections { get; set; }
+    public int? MinStreams { get; set; }
+    public int? MaxStreams { get; set; }
     public bool? Padding { get; set; }
 }
 
@@ -294,4 +299,17 @@ public class HappyEyeballs4RayItem
     public bool? PrioritizeIPv6 { get; set; }
     public int? Interleave { get; set; }
     public int? MaxConcurrentTry { get; set; }
+}
+
+public class SubscriptionWorkflowItem
+{
+    public List<string>? SubIds { get; set; }
+
+    public bool UseProxy { get; set; } = true;
+
+    public bool AutoTestAfterUpdateSubscription { get; set; } = true;
+
+    public bool AutoRemoveInvalidAfterTest { get; set; } = true;
+
+    public bool AutoSortAfterTest { get; set; } = true;
 }
