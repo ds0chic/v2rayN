@@ -474,6 +474,40 @@ populate_assets_netcore_mode() {
   download_geo_assets "$outroot" || echo "[!] Geo rules download failed (skipped)"
 }
 
+download_yamabiko() {
+  local outdir="$1"
+  local rid="$2"
+  local suffix=""
+  case "$rid" in
+    linux-x64)   suffix="linux-amd64.tar.gz" ;;
+    linux-arm64) suffix="linux-arm64.tar.gz" ;;
+    *)           return 1 ;;
+  esac
+
+  local json="" tag="" ver="" asset="" url="" digest="" tmp="" bin="" expected="" actual=""
+  json="$(curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/repos/AFK-in-RL/yamabiko/releases/latest")" || return 1
+  tag="$(jq -r '.tag_name' <<<"$json")"
+  ver="${tag#v}"
+  asset="yamabiko-${ver}-${suffix}"
+  read -r url digest < <(jq -r --arg name "$asset" '.assets[] | select(.name == $name) | "\(.browser_download_url) \(.digest // "")"' <<<"$json")
+  [[ -n "${url:-}" ]] || { echo "[!] yamabiko asset not found: $asset"; return 1; }
+
+  echo "[+] Download yamabiko: $url"
+  tmp="$(mktemp -d)"
+  curl -fL -sS "$url" -o "$tmp/$asset" || { rm -rf "$tmp"; return 1; }
+  if [[ "$digest" =~ ^sha256:([A-Fa-f0-9]{64})$ ]]; then
+    expected="${BASH_REMATCH[1],,}"
+    actual="$(sha256sum "$tmp/$asset" | awk '{print tolower($1)}')"
+    [[ "$actual" == "$expected" ]] || { echo "[!] yamabiko SHA256 mismatch: $asset"; rm -rf "$tmp"; return 1; }
+  fi
+  tar -C "$tmp" -xzf "$tmp/$asset" || { rm -rf "$tmp"; return 1; }
+  bin="$(find "$tmp" -type f -name 'yamabiko' | head -n1 || true)"
+  [[ -n "$bin" ]] || { echo "[!] yamabiko unpack failed"; rm -rf "$tmp"; return 1; }
+  mkdir -p "$outdir"
+  install -m 755 "$bin" "$outdir/yamabiko" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+}
+
 stage_runtime_assets() {
   local outroot="$1"
   local rid="$2"
@@ -491,6 +525,8 @@ stage_runtime_assets() {
     echo "[*] --netcore specified: use separate core + rules."
     populate_assets_netcore_mode "$outroot" "$rid"
   fi
+
+  download_yamabiko "$outroot/bin/yamabiko" "$rid" || echo "[!] yamabiko download failed (skipped)"
 }
 
 describe_target() {

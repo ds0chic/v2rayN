@@ -8,7 +8,8 @@ param(
     [string]$WixVersion = '7.0.1',
     [string]$Output = 'dist',
     [string]$XrayRef,
-    [string]$SingBoxRef
+    [string]$SingBoxRef,
+    [string]$YamabikoRef
 )
 
 Set-StrictMode -Version Latest
@@ -91,7 +92,7 @@ function Download-File([string]$Url, [string]$Destination) {
 }
 
 function Get-OfficialRelease([string]$Repository, [string]$Ref) {
-    if ($Repository -notin @('XTLS/Xray-core', 'SagerNet/sing-box')) {
+    if ($Repository -notin @('XTLS/Xray-core', 'SagerNet/sing-box', 'AFK-in-RL/yamabiko')) {
         throw "Unsupported upstream core repository: $Repository"
     }
     $headers = @{ 'User-Agent' = 'v2rayN-source-packager'; 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
@@ -504,7 +505,9 @@ $script:Stage = 'Resolving official core releases'
 $xrayRelease = Get-OfficialRelease 'XTLS/Xray-core' $XrayRef
 $singRelease = Get-OfficialRelease 'SagerNet/sing-box' $SingBoxRef
 $singVersion = ([string]$singRelease.tag_name) -replace '^v', ''
-Write-Host "Official core releases: Xray $($xrayRelease.tag_name); sing-box $($singRelease.tag_name)"
+$yamabikoRelease = Get-OfficialRelease 'AFK-in-RL/yamabiko' $YamabikoRef
+$yamabikoVersion = ([string]$yamabikoRelease.tag_name) -replace '^v', ''
+Write-Host "Official core releases: Xray $($xrayRelease.tag_name); sing-box $($singRelease.tag_name); yamabiko $($yamabikoRelease.tag_name)"
 
 $themePath = Join-Path $work 'v2rayN-theme.xml'
 [System.IO.File]::WriteAllText($themePath, $themeTemplate, [System.Text.UTF8Encoding]::new($false))
@@ -528,6 +531,11 @@ try {
         $singAsset = "sing-box-$singVersion-windows-$singSuffix.zip"
         Download-OfficialCore $xrayRelease 'XTLS/Xray-core' $xrayAsset 'xray.exe' $xrayDest $map.Machine @('wintun.dll') (Join-Path $coreScratch 'xray')
         Download-OfficialCore $singRelease 'SagerNet/sing-box' $singAsset 'sing-box.exe' $singDest $map.Machine @('libcronet.dll') (Join-Path $coreScratch 'sing-box')
+        if ($arch -eq 'x64') {
+            $yamabikoDest = Join-Path $binSource 'yamabiko'
+            New-Item -ItemType Directory -Force -Path $yamabikoDest | Out-Null
+            Download-OfficialCore $yamabikoRelease 'AFK-in-RL/yamabiko' "yamabiko-$yamabikoVersion-windows-amd64.zip" 'yamabiko.exe' $yamabikoDest $map.Machine @() (Join-Path $coreScratch 'yamabiko')
+        }
         $script:Stage = "Downloading $arch rule databases (non-executable assets)"
         Download-RuleAssets $binSource
         $script:Stage = "Downloading $arch UWP loopback helper"

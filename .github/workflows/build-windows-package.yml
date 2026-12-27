@@ -52,6 +52,21 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build v2rayn_fast native accelerator
+        shell: bash
+        working-directory: ./v2rayN
+        run: |
+          if [ "${{ matrix.arch }}" = "arm64" ]; then
+            RUST_TARGET="aarch64-pc-windows-msvc"
+          else
+            RUST_TARGET="x86_64-pc-windows-msvc"
+          fi
+          rustup target add "$RUST_TARGET"
+          cargo build --manifest-path ./v2rayn_fast/Cargo.toml --release --target "$RUST_TARGET"
+
       - name: Build and package Windows ${{ matrix.arch }} installers
         shell: pwsh
         env:

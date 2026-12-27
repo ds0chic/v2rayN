@@ -86,6 +86,69 @@ jobs:
       run: |
         wget -nv -O "${{ steps.package-vars.outputs.package_file }}" "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-$Target-$Arch.zip"
 
+    - name: Bundle yamabiko core
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PKG_DIR: ${{ steps.package-vars.outputs.package_dir }}
+        MATRIX_ARCH: ${{ matrix.arch }}
+      run: |
+        set -euo pipefail
+        case "${Target}-${MATRIX_ARCH}" in
+          windows-x64)   SUFFIX="windows-amd64.zip"; BIN_NAME="yamabiko.exe" ;;
+          linux-x64)     SUFFIX="linux-amd64.tar.gz"; BIN_NAME="yamabiko" ;;
+          linux-arm64)   SUFFIX="linux-arm64.tar.gz"; BIN_NAME="yamabiko" ;;
+          macos-x64)     SUFFIX="darwin-amd64.tar.gz"; BIN_NAME="yamabiko" ;;
+          macos-arm64)   SUFFIX="darwin-arm64.tar.gz"; BIN_NAME="yamabiko" ;;
+          windows-arm64) echo "No upstream yamabiko asset for windows-arm64; skipping."; exit 0 ;;
+          *)             echo "Unsupported target/arch ${Target}-${MATRIX_ARCH}; skipping."; exit 0 ;;
+        esac
+
+        AUTH_HEADER=()
+        if [[ -n "${GH_TOKEN:-}" ]]; then
+          AUTH_HEADER=(-H "Authorization: Bearer ${GH_TOKEN}")
+        fi
+
+        RELEASE_JSON="$(curl -fsSL "${AUTH_HEADER[@]}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/AFK-in-RL/yamabiko/releases/latest")"
+        TAG="$(jq -r '.tag_name' <<<"$RELEASE_JSON")"
+        VER="${TAG#v}"
+        ASSET_NAME="yamabiko-${VER}-${SUFFIX}"
+        read -r URL DIGEST < <(jq -r --arg name "$ASSET_NAME" '.assets[] | select(.name == $name) | "\(.browser_download_url) \(.digest // "")"' <<<"$RELEASE_JSON")
+        if [[ -z "${URL:-}" ]]; then
+          echo "Asset ${ASSET_NAME} not found in AFK-in-RL/yamabiko ${TAG}" >&2
+          exit 1
+        fi
+
+        TMP="$(mktemp -d)"
+        trap 'rm -rf "$TMP"' EXIT
+        curl -fL -sS -o "$TMP/$ASSET_NAME" "$URL"
+
+        if [[ "$DIGEST" =~ ^sha256:([A-Fa-f0-9]{64})$ ]]; then
+          EXPECTED="${BASH_REMATCH[1],,}"
+          ACTUAL="$(sha256sum "$TMP/$ASSET_NAME" | awk '{print tolower($1)}')"
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            echo "SHA256 mismatch for ${ASSET_NAME}: expected ${EXPECTED}, got ${ACTUAL}" >&2
+            exit 1
+          fi
+        fi
+
+        mkdir -p "$TMP/unpack" "$PKG_DIR/bin/yamabiko"
+        if [[ "$ASSET_NAME" == *.zip ]]; then
+          7z x -y "-o$TMP/unpack" "$TMP/$ASSET_NAME" >/dev/null
+        else
+          tar -xzf "$TMP/$ASSET_NAME" -C "$TMP/unpack"
+        fi
+        BIN_PATH="$(find "$TMP/unpack" -type f -name "$BIN_NAME" | head -n1)"
+        if [[ -z "${BIN_PATH:-}" ]]; then
+          echo "${BIN_NAME} not found inside ${ASSET_NAME}" >&2
+          exit 1
+        fi
+        cp -f "$BIN_PATH" "$PKG_DIR/bin/yamabiko/$BIN_NAME"
+        if [[ "$BIN_NAME" != *.exe ]]; then
+          chmod 755 "$PKG_DIR/bin/yamabiko/$BIN_NAME"
+        fi
+        echo "Bundled yamabiko ${TAG} (${ASSET_NAME}) into ${PKG_DIR}/bin/yamabiko/${BIN_NAME}"
+
     - name: Package zip archive
       shell: bash
       run: |
