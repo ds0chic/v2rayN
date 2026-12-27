@@ -245,7 +245,8 @@ public class Global
         { EConfigType.TUIC, "tuic://" },
         { EConfigType.WireGuard, "wireguard://" },
         { EConfigType.Anytls, "anytls://" },
-        { EConfigType.Naive, "naive://" }
+        { EConfigType.Naive, "naive://" },
+        { EConfigType.Tsubasa, "tsubasa://" }
     };
 
     public static readonly Dictionary<EConfigType, string> ProtocolTypes = new()
@@ -262,6 +263,7 @@ public class Global
         { EConfigType.Anytls, "anytls" },
         { EConfigType.Naive, "naive" },
         { EConfigType.MASQUE, "masque" },
+        { EConfigType.Tsubasa, "tsubasa" },
     };
 
     public static readonly List<string> VmessSecurities =
@@ -686,6 +688,10 @@ public class Global
         "fallback"
     ];
 
+    public static readonly List<string> TsubasaLooks = ["", "quic", "tls"];
+    public static readonly List<string> TsubasaObfsModes = ["", "none", "tls"];
+    public static readonly List<string> TsubasaTransports = ["udp", "faketcp", "faketcp-auto"];
+
     public static readonly Dictionary<ECoreType, string> CoreUrls = new()
     {
         { ECoreType.v2fly, "v2fly/v2ray-core" },
@@ -702,6 +708,7 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
+        { ECoreType.yamabiko, "AFK-in-RL/yamabiko" },
         { ECoreType.v2rayN, "2dust/v2rayN" },
     };
 

@@ -112,6 +112,24 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
     public partial string WarpAddress { get; set; }
 
     [Reactive]
+    public partial string TsubasaTunAddr { get; set; }
+
+    [Reactive]
+    public partial string TsubasaLook { get; set; }
+
+    [Reactive]
+    public partial string TsubasaObfs { get; set; }
+
+    [Reactive]
+    public partial string TsubasaTransport { get; set; }
+
+    [Reactive]
+    public partial string TsubasaPaths { get; set; }
+
+    [Reactive]
+    public partial bool TsubasaFec { get; set; }
+
+    [Reactive]
     public partial string Network { get; set; }
 
     [Reactive]
@@ -433,7 +451,9 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         MuxMaxStreams4Box = muxExtra.SingBox?.MaxStreams ?? _config.Mux4SboxUIItem?.MaxStreams;
         MuxPadding4Box = muxExtra.SingBox?.Padding ?? _config.Mux4SboxUIItem?.Padding ?? false;
 
-        CoreType = SelectedSource?.CoreType?.ToString();
+        CoreType = SelectedSource?.ConfigType == EConfigType.Tsubasa
+            ? nameof(ECoreType.yamabiko)
+            : SelectedSource?.CoreType?.ToString();
         AllowInsecure = SelectedSource?.GetAllowInsecure() == true;
         Network = SelectedSource?.Network ?? Global.DefaultNetwork;
         Cert = SelectedSource?.Cert ?? string.Empty;
@@ -469,6 +489,12 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         WarpPublicKey = protocolExtra.WarpPublicKey ?? string.Empty;
         WarpPrivateKey = protocolExtra.WarpPrivateKey ?? string.Empty;
         WarpAddress = protocolExtra.WarpAddress ?? string.Empty;
+        TsubasaTunAddr = protocolExtra.TsubasaTunAddr ?? string.Empty;
+        TsubasaLook = protocolExtra.TsubasaLook ?? string.Empty;
+        TsubasaObfs = protocolExtra.TsubasaObfs ?? string.Empty;
+        TsubasaTransport = protocolExtra.TsubasaTransport.IsNullOrEmpty() ? "udp" : protocolExtra.TsubasaTransport;
+        TsubasaPaths = protocolExtra.TsubasaPaths > 0 ? protocolExtra.TsubasaPaths.Value.ToString() : "4";
+        TsubasaFec = protocolExtra.TsubasaFec ?? true;
 
         var transport = SelectedSource?.GetTransportExtra() ?? new();
         RawHeaderType = transport.RawHeaderType ?? Global.None;
@@ -623,6 +649,12 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
             WarpPublicKey = WarpPublicKey.NullIfEmpty(),
             WarpPrivateKey = WarpPrivateKey.NullIfEmpty(),
             WarpAddress = WarpAddress.NullIfEmpty(),
+            TsubasaTunAddr = TsubasaTunAddr.NullIfEmpty(),
+            TsubasaLook = TsubasaLook.NullIfEmpty(),
+            TsubasaObfs = TsubasaObfs.NullIfEmpty(),
+            TsubasaTransport = TsubasaTransport.NullIfEmpty(),
+            TsubasaPaths = int.TryParse(TsubasaPaths, out var tp) && tp > 0 ? tp : null,
+            TsubasaFec = TsubasaFec ? null : false,
         });
         SelectedSource.SetTransportExtra(new TransportExtraItem
         {

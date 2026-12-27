@@ -35,6 +35,10 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
         cmbMuxProtocol4Box.ItemsSource = Global.SingboxMuxs;
         cmbMuxXudpProxyUDP4434Ray.ItemsSource = Global.XudpProxyUDP443Options;
 
+        cmbTsubasaLook.ItemsSource = Global.TsubasaLooks;
+        cmbTsubasaObfs.ItemsSource = Global.TsubasaObfsModes;
+        cmbTsubasaTransport.ItemsSource = Global.TsubasaTransports;
+
         gridTlsMore.IsVisible = false;
 
         this.WhenActivated(disposables =>
@@ -149,6 +153,17 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                             this.Bind(ViewModel, vm => vm.WarpPrivateKey, v => v.txtWarpPrivateKey.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.WarpAddress, v => v.txtWarpAddress.Text).DisposeWith(currentTypeDisposables);
                             break;
+
+                        case EConfigType.Tsubasa:
+                            this.Bind(ViewModel, vm => vm.SelectedSource.Password, v => v.txtId15.Text).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaTunAddr, v => v.txtTsubasaTunAddr.Text).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaLook, v => v.cmbTsubasaLook.SelectedValue).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.SelectedSource.Sni, v => v.txtTsubasaSni.Text).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaObfs, v => v.cmbTsubasaObfs.SelectedValue).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaTransport, v => v.cmbTsubasaTransport.SelectedValue).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaPaths, v => v.txtTsubasaPaths.Text).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.TsubasaFec, v => v.togTsubasaFec.IsChecked).DisposeWith(currentTypeDisposables);
+                            break;
                     }
                 })
                 .DisposeWith(disposables);
@@ -245,6 +260,12 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
     private void InitializeData(ProfileItem profileItem)
     {
         Title = $"{profileItem.ConfigType}";
+        gridTsubasa.IsVisible = false;
+        if (profileItem.ConfigType != EConfigType.Tsubasa)
+        {
+            cmbCoreType.ItemsSource = Global.CoreTypes.AppendEmpty();
+            cmbCoreType.IsEnabled = true;
+        }
         var lstStreamSecurity = new List<string> { string.Empty, Global.StreamSecurity };
         switch (profileItem.ConfigType)
         {
@@ -338,6 +359,17 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 {
                     profileItem.StreamSecurity = lstStreamSecurity.First();
                 }
+                break;
+
+            case EConfigType.Tsubasa:
+                gridTsubasa.IsVisible = true;
+                sepa2.IsVisible = false;
+                gridTransport.IsVisible = false;
+                gridTls.IsVisible = false;
+                gridFinalmask.IsVisible = false;
+                cmbCoreType.ItemsSource = new[] { nameof(ECoreType.yamabiko) };
+                cmbCoreType.SelectedItem = nameof(ECoreType.yamabiko);
+                cmbCoreType.IsEnabled = false;
                 break;
         }
 

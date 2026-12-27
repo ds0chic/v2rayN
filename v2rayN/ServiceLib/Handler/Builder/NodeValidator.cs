@@ -55,6 +55,16 @@ public class NodeValidator
         v.Assert(!item.Address.IsNullOrEmpty(), string.Format(ResUI.MsgInvalidProperty, ResUI.TbAddress));
         v.Assert(item.Port is > 0 and <= 65535, string.Format(ResUI.MsgInvalidProperty, ResUI.TbPort));
 
+        if (item.ConfigType == EConfigType.Tsubasa)
+        {
+            if (coreType != ECoreType.yamabiko)
+            {
+                v.Error(string.Format(ResUI.MsgCoreNotSupportProtocol, coreType.ToString(), item.ConfigType));
+            }
+            v.Assert(!item.Password.IsNullOrEmpty(), string.Format(ResUI.MsgInvalidProperty, ResUI.TbId3));
+            return;
+        }
+
         // Network & Core Logic
         var net = item.GetNetwork();
         if (coreType == ECoreType.sing_box)

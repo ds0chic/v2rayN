@@ -34,4 +34,7 @@ public record CoreConfigContext
 
     // Generation Context
     public Dictionary<object, string> CustomOutboundMap { get; init; } = new();
+
+    // Ephemeral loopback SOCKS5 port for dual-core main cores such as yamabiko
+    public int? InternalSocksPort { get; init; }
 }

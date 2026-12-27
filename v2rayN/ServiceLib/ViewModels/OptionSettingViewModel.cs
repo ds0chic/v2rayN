@@ -251,7 +251,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
             _config.CoreTypeItem.Add(new CoreTypeItem()
             {
                 ConfigType = it,
-                CoreType = ECoreType.Xray
+                CoreType = it == EConfigType.Tsubasa ? ECoreType.yamabiko : ECoreType.Xray
             });
         }
         _config.CoreTypeItem.ForEach(it =>

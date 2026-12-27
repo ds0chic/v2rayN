@@ -69,13 +69,14 @@ public sealed partial class CoreInfoManager
                 lst.Add(ECoreType.Xray);
                 lst.Add(ECoreType.mihomo);
                 lst.Add(ECoreType.sing_box);
+                lst.Add(ECoreType.yamabiko);
             }
         }
 
         return lst;
     }
 
-    [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"v?(?<version>\d+\.\d+(?:\.\d+)?(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
     private static partial Regex SemVerRegex();
 
     public async Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
@@ -129,6 +130,7 @@ public sealed partial class CoreInfoManager
             ECoreType.Xray => true,
             ECoreType.mihomo => true,
             ECoreType.sing_box => true,
+            ECoreType.yamabiko => true,
             _ => false,
         };
     }
@@ -149,6 +151,7 @@ public sealed partial class CoreInfoManager
         var urlXray = GetCoreUrl(ECoreType.Xray);
         var urlMihomo = GetCoreUrl(ECoreType.mihomo);
         var urlSingbox = GetCoreUrl(ECoreType.sing_box);
+        var urlYamabiko = GetCoreUrl(ECoreType.yamabiko);
 
         _coreInfo =
         [
@@ -339,6 +342,23 @@ public sealed partial class CoreInfoManager
                     {
                         { "MIERU_CONFIG_JSON_FILE", "{0}" },
                     },
+                },
+
+                new CoreInfo
+                {
+                    CoreType = ECoreType.yamabiko,
+                    CoreExes = ["yamabiko"],
+                    Arguments = "-config {0}",
+                    Url = urlYamabiko,
+                    ReleaseApiUrl = urlYamabiko.Replace(Global.GithubUrl, Global.GithubApiUrl),
+                    GitInfoRefsUrl = GetGitInfoRefsUrl(ECoreType.yamabiko),
+                    DownloadUrlWin64 = urlYamabiko + "/download/{0}/yamabiko-{1}-windows-amd64.zip",
+                    DownloadUrlLinux64 = urlYamabiko + "/download/{0}/yamabiko-{1}-linux-amd64.tar.gz",
+                    DownloadUrlLinuxArm64 = urlYamabiko + "/download/{0}/yamabiko-{1}-linux-arm64.tar.gz",
+                    DownloadUrlOSX64 = urlYamabiko + "/download/{0}/yamabiko-{1}-darwin-amd64.tar.gz",
+                    DownloadUrlOSXArm64 = urlYamabiko + "/download/{0}/yamabiko-{1}-darwin-arm64.tar.gz",
+                    Match = "yamabiko",
+                    VersionArg = "-version",
                 },
         ];
     }

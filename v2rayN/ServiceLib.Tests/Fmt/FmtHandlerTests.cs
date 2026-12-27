@@ -19,6 +19,7 @@ public class FmtHandlerTests
         [EConfigType.WireGuard] = CreateWireguardProfile,
         [EConfigType.Anytls] = CreateAnytlsProfile,
         [EConfigType.Naive] = () => CreateNaiveProfile(false),
+        [EConfigType.Tsubasa] = CreateTsubasaProfile,
     };
 
     [Test]
@@ -542,6 +543,31 @@ public class FmtHandlerTests
 
         item.SetProtocolExtra(new ProtocolExtraItem { NaiveQuic = quic, InsecureConcurrency = 4, });
         item.SetTransportExtra(new TransportExtraItem { RawHeaderType = Global.None, });
+
+        return item;
+    }
+
+    private static ProfileItem CreateTsubasaProfile()
+    {
+        var item = new ProfileItem
+        {
+            ConfigType = EConfigType.Tsubasa,
+            CoreType = ECoreType.yamabiko,
+            Remarks = "tsubasa demo 東京",
+            Address = "2001:db8::61",
+            Port = 15300,
+            Password = "päss:word@/?#&=+",
+            Sni = "www.cloudflare.com",
+        };
+
+        item.SetProtocolExtra(new ProtocolExtraItem
+        {
+            TsubasaTunAddr = "10.9.0.0/24",
+            TsubasaLook = "quic",
+            TsubasaTransport = "udp",
+            TsubasaPaths = 4,
+            TsubasaFec = false,
+        });
 
         return item;
     }

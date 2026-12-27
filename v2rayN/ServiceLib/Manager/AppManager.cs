@@ -209,6 +209,11 @@ public sealed class AppManager
 
     public ECoreType GetCoreType(ProfileItem? profileItem, EConfigType eConfigType)
     {
+        if (eConfigType == EConfigType.Tsubasa || profileItem?.ConfigType == EConfigType.Tsubasa)
+        {
+            return ECoreType.yamabiko;
+        }
+
         if (profileItem?.CoreType != null)
         {
             return (ECoreType)profileItem.CoreType;

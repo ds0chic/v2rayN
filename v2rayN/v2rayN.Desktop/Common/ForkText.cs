@@ -519,6 +519,19 @@ public static class ForkText
         "工具列右鍵選單設定展示數量限制",
         "Tray right-click menu display limit");
 
+    public static string MenuAddTsubasaServer => Pick(
+        "添加 [Tsubasa] 服务器",
+        "新增 [Tsubasa] 伺服器",
+        "Add [Tsubasa] Server");
+
+    public static string TsubasaTunAddr => Pick("虚拟地址 (tun-addr)", "虛擬位址 (tun-addr)", "Tunnel address (tun-addr)");
+    public static string TsubasaLook => Pick("伪装模式 (look)", "偽裝模式 (look)", "Disguise mode (look)");
+    public static string TsubasaSni => Pick("伪装域名 (look-name / SNI)", "偽裝網域 (look-name / SNI)", "Disguise SNI (look-name)");
+    public static string TsubasaObfs => Pick("混淆模式 (obfs)", "混淆模式 (obfs)", "Obfuscation (obfs)");
+    public static string TsubasaTransport => Pick("传输方式 (transport)", "傳輸方式 (transport)", "Transport");
+    public static string TsubasaPaths => Pick("并发路径数 (paths)", "並行路徑數 (paths)", "Paths");
+    public static string TsubasaFec => Pick("启用前向纠错 (FEC)", "啟用前向糾錯 (FEC)", "Enable FEC");
+
     private static string Resolve(CultureInfo culture)
     {
         var name = culture.Name;

@@ -308,6 +308,7 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
                     }
 
                 case ECoreType.sing_box:
+                case ECoreType.yamabiko:
                     {
                         curVersion = await CoreInfoManager.Instance.GetCoreVersionOrZero(type, cancellationToken);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToStandardVersionString("v"));

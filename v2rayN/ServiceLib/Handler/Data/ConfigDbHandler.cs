@@ -73,6 +73,7 @@ public static class ConfigDbHandler
             EConfigType.Anytls => await AddAnytlsServer(item),
             EConfigType.Naive => await AddNaiveServer(item),
             EConfigType.MASQUE => await AddMasqueServer(item),
+            EConfigType.Tsubasa => await AddTsubasaServer(item),
             _ => -1,
         };
         return ret;
@@ -783,6 +784,21 @@ public static class ConfigDbHandler
         if (profileItem.StreamSecurity.IsNullOrEmpty())
         {
             profileItem.StreamSecurity = Global.StreamSecurity;
+        }
+        await AddServerCommon(profileItem, toFile);
+        return 0;
+    }
+
+    public static async Task<int> AddTsubasaServer(ProfileItem profileItem, bool toFile = true)
+    {
+        profileItem.ConfigType = EConfigType.Tsubasa;
+        profileItem.CoreType = ECoreType.yamabiko;
+        profileItem.Address = profileItem.Address.TrimEx();
+        profileItem.Password = profileItem.Password.TrimEx();
+        profileItem.Sni = profileItem.Sni.TrimEx();
+        if (profileItem.Password.IsNullOrEmpty())
+        {
+            return -1;
         }
         await AddServerCommon(profileItem, toFile);
         return 0;
@@ -1787,6 +1803,7 @@ public static class ConfigDbHandler
                 EConfigType.Anytls => await AddAnytlsServer(profileItem, false),
                 EConfigType.Naive => await AddNaiveServer(profileItem, false),
                 EConfigType.MASQUE => await AddMasqueServer(profileItem, false),
+                EConfigType.Tsubasa => await AddTsubasaServer(profileItem, false),
                 _ => -1,
             };
 
@@ -2141,6 +2158,7 @@ public static class ConfigDbHandler
                     EConfigType.Anytls => await AddAnytlsServer(profileItem, false),
                     EConfigType.Naive => await AddNaiveServer(profileItem, false),
                     EConfigType.MASQUE => await AddMasqueServer(profileItem, false),
+                    EConfigType.Tsubasa => await AddTsubasaServer(profileItem, false),
                     EConfigType.PolicyGroup or EConfigType.ProxyChain => await AddServerCommon(profileItem, false),
                     EConfigType.Outbound => await AddCustomOutboundServer(profileItem, true, false),
                     _ => -1,

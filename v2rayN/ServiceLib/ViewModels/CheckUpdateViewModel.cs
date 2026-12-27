@@ -372,6 +372,7 @@ public partial class CheckUpdateViewModel : MyReactiveObject
 
             var coreTypeStr = item.CoreType?.ToString() ?? "";
             var toPath = Utils.GetBinPath("", coreTypeStr);
+            Directory.CreateDirectory(toPath);
 
             if (fileName.Contains(".tar.gz"))
             {

@@ -51,6 +51,16 @@ public record ProtocolExtraItem
     public string? WarpPrivateKey { get; init; }
     public string? WarpAddress { get; init; }
 
+    // Tsubasa
+    public string? TsubasaTunAddr { get; init; }
+    public string? TsubasaLook { get; init; }
+    public string? TsubasaObfs { get; init; }
+    public string? TsubasaTransport { get; init; }
+    public int? TsubasaPaths { get; init; }
+    public bool? TsubasaFec { get; init; }
+    public string? TsubasaVia { get; init; }
+    public string? TsubasaAlso { get; init; }
+
     // group profile
     public string? GroupType { get; init; }
     public string? ChildItems { get; init; }

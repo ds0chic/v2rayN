@@ -251,6 +251,17 @@ public class CoreConfigContextBuilder
             return new CoreConfigContextBuilderAllResult(mainResult, null);
         }
 
+        if (mainResult.Context.RunCoreType == ECoreType.yamabiko && mainResult.Context.InternalSocksPort is null)
+        {
+            mainResult = mainResult with
+            {
+                Context = mainResult.Context with
+                {
+                    InternalSocksPort = AllocateEphemeralLoopbackPort(),
+                },
+            };
+        }
+
         var preResult = await BuildPreSocksIfNeeded(mainResult.Context);
         if (preResult is null)
         {
@@ -293,7 +304,7 @@ public class CoreConfigContextBuilder
         var node = nodeContext.Node;
         var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
 
-        var preSocksItem = GetPreSocksItem(config, node, coreType);
+        var preSocksItem = GetPreSocksItem(config, node, coreType, nodeContext.InternalSocksPort);
         if (preSocksItem != null)
         {
             var preSocksResult = await Build(nodeContext.AppConfig, preSocksItem);
@@ -484,6 +495,11 @@ public class CoreConfigContextBuilder
             context.ProtectDomainList.Add(address);
         }
 
+        if (node.ConfigType == EConfigType.Tsubasa && Utils.IsDomain(node.Sni))
+        {
+            context.ProtectDomainList.Add(node.Sni);
+        }
+
         // ech query server name protect
         if (!node.EchConfigList.IsNullOrEmpty())
         {
@@ -619,11 +635,38 @@ public class CoreConfigContextBuilder
     /// <param name="node">Server node that might need pre-SOCKS</param>
     /// <param name="coreType">Core type being used</param>
     /// <returns>A SOCKS profile item or null if not needed</returns>
-    private static ProfileItem? GetPreSocksItem(Config config, ProfileItem node, ECoreType coreType)
+    internal static int AllocateEphemeralLoopbackPort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    private static ProfileItem? GetPreSocksItem(Config config, ProfileItem node, ECoreType coreType, int? internalSocksPort = null)
     {
         ProfileItem? itemSocks = null;
         var enableLegacyProtect = config.TunModeItem.EnableLegacyProtect;
-        if (node.ConfigType != EConfigType.Custom
+        if (coreType == ECoreType.yamabiko || node.ConfigType == EConfigType.Tsubasa)
+        {
+            var customPreCoreType = AppManager.Instance.GetCoreType(null, EConfigType.Custom);
+            if (customPreCoreType is not (ECoreType.Xray or ECoreType.sing_box))
+            {
+                customPreCoreType = ECoreType.Xray;
+            }
+            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun)
+                ? ECoreType.sing_box
+                : customPreCoreType;
+            itemSocks = new ProfileItem
+            {
+                CoreType = preCoreType,
+                ConfigType = EConfigType.SOCKS,
+                Address = Global.Loopback,
+                Port = internalSocksPort ?? AppManager.Instance.GetLocalPort(EInboundProtocol.socks),
+            };
+        }
+        else if (node.ConfigType != EConfigType.Custom
             && coreType != ECoreType.sing_box
             && config.TunModeItem.EnableTun
             && enableLegacyProtect)

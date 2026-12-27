@@ -245,11 +245,21 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         ConcurrentDictionary<string, byte> completedIds, int pageSize = 0, CancellationToken ct = default)
     {
         await MarkUnsupportedCoreAsync(lstSelected, completedIds);
+        var yamabikoNodes = lstSelected.Where(t => t.CoreType == ECoreType.yamabiko).ToList();
+        var otherNodes = lstSelected.Where(t => t.CoreType != ECoreType.yamabiko).ToList();
+        if (yamabikoNodes.Count > 0)
+        {
+            await RunMixedTestAsync(yamabikoNodes, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, false, ct);
+        }
+        if (otherNodes.Count == 0)
+        {
+            return;
+        }
         if (pageSize <= 0)
         {
-            pageSize = Math.Min(lstSelected.Count, _speedTestPageSize);
+            pageSize = Math.Min(otherNodes.Count, _speedTestPageSize);
         }
-        var lstTest = GetTestBatchItem(lstSelected, pageSize);
+        var lstTest = GetTestBatchItem(otherNodes, pageSize);
 
         List<ServerTestItem> lstFailed = [];
         foreach (var lst in lstTest)
@@ -345,11 +355,21 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         ConcurrentDictionary<string, byte> completedIds, int pageSize = 0, CancellationToken ct = default)
     {
         await MarkUnsupportedCoreAsync(lstSelected, completedIds);
+        var yamabikoNodes = lstSelected.Where(t => t.CoreType == ECoreType.yamabiko).ToList();
+        var otherNodes = lstSelected.Where(t => t.CoreType != ECoreType.yamabiko).ToList();
+        if (yamabikoNodes.Count > 0)
+        {
+            await RunSingleNodeUdpTestAsync(yamabikoNodes, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, ct);
+        }
+        if (otherNodes.Count == 0)
+        {
+            return;
+        }
         if (pageSize <= 0)
         {
-            pageSize = Math.Min(lstSelected.Count, _speedTestPageSize);
+            pageSize = Math.Min(otherNodes.Count, _speedTestPageSize);
         }
-        var lstTest = GetTestBatchItem(lstSelected, pageSize);
+        var lstTest = GetTestBatchItem(otherNodes, pageSize);
 
         List<ServerTestItem> lstFailed = [];
         foreach (var lst in lstTest)
@@ -457,7 +477,14 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     return;
                 }
 
-                await Task.Delay(1000, innerCt);
+                if (it.CoreType == ECoreType.yamabiko)
+                {
+                    await WaitForLoopbackPortAsync(it.Port, 4000, processService, innerCt);
+                }
+                else
+                {
+                    await Task.Delay(1000, innerCt);
+                }
 
                 var delay = await DoRealPing(it, completedIds, innerCt);
                 if (blSpeedTest)
@@ -647,7 +674,80 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
 
     internal static bool IsCoreSupported(ECoreType coreType)
     {
-        return coreType is ECoreType.Xray or ECoreType.sing_box;
+        return coreType is ECoreType.Xray or ECoreType.sing_box or ECoreType.yamabiko;
+    }
+
+    private async Task RunSingleNodeUdpTestAsync(List<ServerTestItem> selecteds,
+        ConcurrentDictionary<string, byte> completedIds, int concurrencyCount, CancellationToken ct = default)
+    {
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Max(concurrencyCount, 1),
+            CancellationToken = ct,
+        };
+
+        await Parallel.ForEachAsync(selecteds, parallelOptions, async (it, innerCt) =>
+        {
+            if (!it.AllowTest)
+            {
+                await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                completedIds.TryAdd(it.IndexId, 0);
+                return;
+            }
+
+            ProcessService? processService = null;
+            try
+            {
+                processService = await CoreManager.Instance.LoadCoreConfigSpeedtest(it);
+                if (processService is null)
+                {
+                    await UpdateFunc(it.IndexId, "", ResUI.FailedToRunCore);
+                    completedIds.TryAdd(it.IndexId, 0);
+                    return;
+                }
+
+                await WaitForLoopbackPortAsync(it.Port, 4000, processService, innerCt);
+                await DoUdpTest(it, completedIds, innerCt);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog(_tag, ex);
+            }
+            finally
+            {
+                if (processService != null)
+                {
+                    await processService.StopAsync();
+                }
+            }
+        });
+    }
+
+    private static async Task WaitForLoopbackPortAsync(int port, int timeoutMs, ProcessService processService, CancellationToken ct)
+    {
+        var deadline = Environment.TickCount64 + timeoutMs;
+        while (Environment.TickCount64 < deadline)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (processService.HasExited)
+            {
+                return;
+            }
+            try
+            {
+                using var client = new TcpClient();
+                await client.ConnectAsync(IPAddress.Loopback, port, ct);
+                return;
+            }
+            catch (SocketException)
+            {
+                await Task.Delay(100, ct);
+            }
+        }
     }
 
     private async Task MarkUnsupportedCoreAsync(List<ServerTestItem> lstSelected, ConcurrentDictionary<string, byte> completedIds)
